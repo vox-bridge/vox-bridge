@@ -3,30 +3,16 @@ let autoPlayInterval = null;
 let isAutoPlaying = true;
 let currentBaseTz = "Europe/Berlin";
 
-// =========================================================
-// 0. PROTECTED ROUTE GUARD FOR room.html
-// =========================================================
-(function enforceRoomProtection() {
-  const isRoomPage = window.location.pathname.endsWith("room.html");
-  if (isRoomPage) {
-    const isAuthorized = sessionStorage.getItem("voxbridge-room-authorized") === "true";
-    if (!isAuthorized) {
-      window.location.replace("dashboard.html");
-    }
+// Room navigation helpers (real JWT verification is handled in js/auth.js)
+window.enterProtectedRoom = function (sessionId = null) {
+  if (sessionId) {
+    window.location.href = `room.html?sessionId=${sessionId}`;
+  } else {
+    window.location.href = "room.html";
   }
-})();
-
-// Helper to authorize and redirect into the protected Live Room
-window.enterProtectedRoom = function (customBooking = null) {
-  if (customBooking) {
-    localStorage.setItem("voxbridge-active-booking", JSON.stringify(customBooking));
-  }
-  sessionStorage.setItem("voxbridge-room-authorized", "true");
-  window.location.href = "room.html";
 };
 
 window.leaveProtectedRoom = function () {
-  sessionStorage.removeItem("voxbridge-room-authorized");
   window.location.href = "dashboard.html";
 };
 
@@ -139,36 +125,6 @@ window.selectModalType = function (type, prefix = "modal") {
 
   const modeInput = document.getElementById(`${prefix}ModeInput`);
   if (modeInput) modeInput.value = type;
-};
-
-// =========================================================
-// 4. MOCK BOOKING & PROTECTED ROOM REDIRECT
-// =========================================================
-window.handleMatcherSubmit = function (e, prefix = "modal") {
-  e.preventDefault();
-  const mode = document.getElementById(`${prefix}ModeInput`)?.value || "exchange";
-  const knownLang = document.getElementById(`${prefix}KnownLang`)?.value || "English";
-  const targetLang =
-    mode === "peer"
-      ? document.getElementById(`${prefix}SingleLang`)?.value || "German (Deutsch)"
-      : document.getElementById(`${prefix}TargetLang`)?.value || "German (Deutsch)";
-  const tz = document.getElementById(`${prefix}Timezone`)?.value || "Europe/Berlin (CET)";
-  const slot = document.getElementById(`${prefix}Slot`)?.value || "15:00 - 15:30";
-
-  const booking = {
-    id: "VB-" + Math.floor(100 + Math.random() * 900),
-    mode: mode === "peer" ? "Same-Language Duo" : "Tandem Exchange",
-    knownLang,
-    targetLang,
-    tz,
-    slot,
-    partnerName: mode === "peer" ? "Elena Rostova (B1 Peer)" : "Lukas Weber (Native)",
-    partnerCity: mode === "peer" ? "New York • 9:00 AM EST" : "Berlin • 3:00 PM CET",
-    createdAt: new Date().toLocaleDateString(),
-  };
-
-  window.closeMatcherModal();
-  window.enterProtectedRoom(booking);
 };
 
 // =========================================================

@@ -37,4 +37,4 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model("user", userSchema);
+module.exports = mongoose.models.User || mongoose.model("User", userSchema);
