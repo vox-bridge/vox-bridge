@@ -5,6 +5,8 @@ const helmet = require("helmet");
 const cookieParser = require("cookie-parser");
 const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
+const slotRoutes = require("./routes/slotRoutes");
+const sessionRoutes = require("./routes/sessionRoutes");
 
 connectDB();
 
@@ -38,8 +40,10 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "ok", service: "VoxBridge API" });
 });
 
-// Phase 1 Auth Routes
+// Auth routes
 app.use("/api/auth", authRoutes);
+app.use("/api/slots", slotRoutes);
+app.use("/api/sessions", sessionRoutes);
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
