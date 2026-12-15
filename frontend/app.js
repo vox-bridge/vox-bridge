@@ -126,129 +126,108 @@ window.selectModalType = function (type, prefix = "modal") {
   const modeInput = document.getElementById(`${prefix}ModeInput`);
   if (modeInput) modeInput.value = type;
 };
-
 // =========================================================
-// 5. HOMEPAGE DEMO STAGE
+// 5. HOMEPAGE 6-STAGE ANIMATED WORKFLOW TOUR (PHASE 2.5)
 // =========================================================
-window.setLiveStage = function (stageNum) {
-  currentStage = stageNum;
-  const liveCallStage = document.getElementById("liveCallStage");
-  const postSummaryStage = document.getElementById("postSessionSummaryStage");
-  const stageHeaderTitle = document.getElementById("stageHeaderTitle");
-  const turnButtonText = document.getElementById("turnButtonText");
+let wfCurrentStep = 1;
+let wfAutoPlayTimer = null;
+let wfIsPlaying = true;
 
-  if (!liveCallStage || !postSummaryStage) return;
+window.setWorkflowStep = function (step) {
+  wfCurrentStep = step;
 
-  const b1 = document.getElementById("stepBtn1");
-  const b2 = document.getElementById("stepBtn2");
-  const b3 = document.getElementById("stepBtn3");
+  const s1 = document.getElementById("wfScene1");
+  const s2 = document.getElementById("wfScene2");
+  const s4 = document.getElementById("wfScene4");
+  const s5 = document.getElementById("wfScene5");
+  if (!s1 || !s2 || !s4 || !s5) return;
 
-  const activeClass =
-    "px-2.5 py-1 rounded text-label-sm font-semibold transition-all bg-primary-container text-white flex items-center gap-1 shadow-sm cursor-pointer";
-  const inactiveClass =
-    "px-2.5 py-1 rounded text-label-sm font-medium transition-all text-on-surface-variant hover:text-on-surface flex items-center gap-1 cursor-pointer";
+  const urlBar = document.getElementById("demoBrowserUrl");
+  const progressBar = document.getElementById("wfProgressBar");
+  const matchToast = document.getElementById("wfMatchToast");
+  const bookBtnLabel = document.getElementById("wfBookBtnLabel");
+  const folderZone = document.getElementById("wfFolderDropZone");
+  const flyingPdf = document.getElementById("wfFlyingPdfIcon");
+  const targetFolder = document.getElementById("wfTargetFolder");
 
-  if (b1) b1.className = stageNum === 1 ? activeClass : inactiveClass;
-  if (b2) b2.className = stageNum === 2 ? activeClass : inactiveClass;
-  if (b3) b3.className = stageNum === 3 ? activeClass : inactiveClass;
+  // Update stepper pill buttons
+  const activePill = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-primary-container text-white shadow-sm transition-all cursor-pointer";
+  const inactivePill = "px-2.5 py-1 rounded-lg text-[11px] font-semibold text-on-surface-variant hover:text-on-surface transition-all cursor-pointer";
 
-  const lukasCard = document.getElementById("lukasCard");
-  const elenaCard = document.getElementById("elenaCard");
-  const lukasStatusBadge = document.getElementById("lukasStatusBadge");
-  const elenaStatusBadge = document.getElementById("elenaStatusBadge");
-  const lukasWave = document.getElementById("lukasWaveform");
-  const elenaWave = document.getElementById("elenaWaveform");
-  const lukasTranscript = document.getElementById("lukasTranscriptText");
-  const elenaSpeechBox = document.getElementById("elenaSpeechBox");
-  const elenaTranscript = document.getElementById("elenaTranscriptText");
-  const elenaMicIcon = document.getElementById("elenaMicIcon");
-  const hudPromptText = document.getElementById("hudPromptText");
-  const hudLatencyBadge = document.getElementById("hudLatencyBadge");
+  for (let i = 1; i <= 6; i++) {
+    const btn = document.getElementById(`wfStepBtn${i}`);
+    if (btn) btn.className = i === step ? activePill : inactivePill;
+  }
 
-  if (stageNum === 1) {
-    if (stageHeaderTitle) stageHeaderTitle.innerText = "Live Call (Lukas Speaking)";
-    if (turnButtonText) turnButtonText.innerText = "Switch to Elena";
-    postSummaryStage.classList.add("hidden", "opacity-0");
-    liveCallStage.classList.remove("hidden", "opacity-0");
-    liveCallStage.classList.add("opacity-100");
+  if (progressBar) {
+    progressBar.style.width = `${(step / 6) * 100}%`;
+  }
 
-    lukasCard.className =
-      "md:col-span-6 bg-surface-container-low rounded-lg p-space-md flex flex-col justify-between gap-4 ring-2 ring-primary-container shadow-lg transition-all duration-300";
-    lukasStatusBadge.innerHTML = `<span class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-container text-white font-label-sm text-label-sm font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>Speaking</span>`;
-    lukasWave.className = "my-5 flex items-end gap-1.5 h-14 px-4 justify-center opacity-100";
-    lukasWave.innerHTML = `<div class="w-1.5 bg-primary-container rounded-full animate-bounce h-7"></div><div class="w-1.5 bg-primary-container rounded-full animate-bounce h-12" style="animation-delay:.15s"></div><div class="w-1.5 bg-primary-container rounded-full animate-bounce h-14" style="animation-delay:.05s"></div><div class="w-1.5 bg-primary-container rounded-full animate-bounce h-9" style="animation-delay:.3s"></div><div class="w-1.5 bg-primary-container rounded-full animate-bounce h-11" style="animation-delay:.2s"></div>`;
-    lukasTranscript.innerHTML = `“Genau, <span class="text-primary font-semibold underline decoration-primary-container underline-offset-4">Feierabend</span> means logging off after work to unwind.”`;
+  // Hide all scenes first
+  [s1, s2, s4, s5].forEach((el) => el.classList.add("hidden"));
 
-    elenaCard.className =
-      "md:col-span-6 bg-surface-container-low rounded-lg p-space-md flex flex-col justify-between gap-4 border border-theme transition-all duration-300";
-    elenaStatusBadge.innerHTML = `<span class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm"><span class="w-1.5 h-1.5 rounded-full bg-outline"></span>Listening</span>`;
-    elenaWave.className = "my-5 flex items-end gap-1.5 h-14 px-4 justify-center opacity-40";
-    elenaWave.innerHTML = `<div class="w-1.5 bg-outline-variant rounded-full h-3"></div><div class="w-1.5 bg-outline-variant rounded-full h-4"></div><div class="w-1.5 bg-outline-variant rounded-full h-3"></div><div class="w-1.5 bg-outline-variant rounded-full h-5"></div><div class="w-1.5 bg-outline-variant rounded-full h-3"></div>`;
-    elenaSpeechBox.className = "bg-surface-container rounded-lg p-space-sm border border-theme flex items-center justify-between min-h-[52px]";
-    elenaTranscript.innerHTML = `Ready to reply: <span class="text-on-surface font-medium">“In New York we just call that happy hour.”</span>`;
-    elenaMicIcon.className = "material-symbols-outlined text-outline text-[18px]";
-    hudPromptText.innerText = "Listening to Lukas. Ready to whisper a phrase if Elena gets stuck.";
-    hudLatencyBadge.innerText = "18ms";
-  } else if (stageNum === 2) {
-    if (stageHeaderTitle) stageHeaderTitle.innerText = "Live Call (Elena Speaking)";
-    if (turnButtonText) turnButtonText.innerText = "View Call Summary";
-    postSummaryStage.classList.add("hidden", "opacity-0");
-    liveCallStage.classList.remove("hidden", "opacity-0");
-    liveCallStage.classList.add("opacity-100");
-
-    lukasCard.className =
-      "md:col-span-6 bg-surface-container-low rounded-lg p-space-md flex flex-col justify-between gap-4 border border-theme transition-all duration-300";
-    lukasStatusBadge.innerHTML = `<span class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm"><span class="w-1.5 h-1.5 rounded-full bg-outline"></span>Listening</span>`;
-    lukasWave.className = "my-5 flex items-end gap-1.5 h-14 px-4 justify-center opacity-40";
-    lukasWave.innerHTML = `<div class="w-1.5 bg-outline-variant rounded-full h-3"></div><div class="w-1.5 bg-outline-variant rounded-full h-5"></div><div class="w-1.5 bg-outline-variant rounded-full h-3"></div><div class="w-1.5 bg-outline-variant rounded-full h-4"></div><div class="w-1.5 bg-outline-variant rounded-full h-3"></div>`;
-    lukasTranscript.innerHTML = `<span class="text-on-surface-variant italic">“Verstehe! Wie läuft das nach der Arbeit in New York?”</span>`;
-
-    elenaCard.className =
-      "md:col-span-6 bg-surface-container-low rounded-lg p-space-md flex flex-col justify-between gap-4 ring-2 ring-primary-container shadow-lg transition-all duration-300";
-    elenaStatusBadge.innerHTML = `<span class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-container text-white font-label-sm text-label-sm font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>Speaking</span>`;
-    elenaWave.className = "my-5 flex items-end gap-1.5 h-14 px-4 justify-center opacity-100";
-    elenaWave.innerHTML = `<div class="w-1.5 bg-primary-container rounded-full animate-bounce h-10"></div><div class="w-1.5 bg-primary-container rounded-full animate-bounce h-14" style="animation-delay:.2s"></div><div class="w-1.5 bg-primary-container rounded-full animate-bounce h-11" style="animation-delay:.1s"></div><div class="w-1.5 bg-primary-container rounded-full animate-bounce h-13" style="animation-delay:.3s"></div><div class="w-1.5 bg-primary-container rounded-full animate-bounce h-9" style="animation-delay:.15s"></div>`;
-    elenaSpeechBox.className = "bg-primary-container/10 border border-primary-container/50 rounded-lg p-space-sm flex items-center justify-between min-h-[52px]";
-    elenaTranscript.innerHTML = `<span class="text-on-surface font-medium">“Genau, nach Feierabend treffen wir uns oft auf einen Drink.”</span>`;
-    elenaMicIcon.className = "material-symbols-outlined text-primary text-[20px] animate-pulse";
-    hudPromptText.innerText = "Whispered cue to Elena: ‘nach Feierabend’ (after work).";
-    hudLatencyBadge.innerText = "118ms";
-  } else if (stageNum === 3) {
-    if (stageHeaderTitle) stageHeaderTitle.innerText = "Post-Call Notes & Mistake Recap";
-    liveCallStage.classList.add("hidden", "opacity-0");
-    postSummaryStage.classList.remove("hidden", "opacity-0");
-    postSummaryStage.classList.add("opacity-100");
+  if (step === 1) {
+    // 1. Zoom in on Get Started button
+    if (urlBar) urlBar.innerText = "app.voxbridge.io";
+    s1.classList.remove("hidden");
+    s1.classList.remove("camera-zoom-out");
+    s1.classList.add("camera-zoom-cta");
+  } else if (step === 2) {
+    // 2. Zoom out to reveal Slot Booking page
+    if (urlBar) urlBar.innerText = "app.voxbridge.io/dashboard";
+    s2.classList.remove("hidden");
+    if (matchToast) matchToast.classList.add("hidden");
+    if (bookBtnLabel) bookBtnLabel.innerText = "Confirm Slot Booking";
+  } else if (step === 3) {
+    // 3. Book slot & display match notification banner
+    if (urlBar) urlBar.innerText = "app.voxbridge.io/dashboard?matched=true";
+    s2.classList.remove("hidden");
+    if (matchToast) matchToast.classList.remove("hidden");
+    if (bookBtnLabel) bookBtnLabel.innerText = "Matched with Lukas!";
+  } else if (step === 4) {
+    // 4. Live 1-on-1 conversation with AI Bridge whisper
+    if (urlBar) urlBar.innerText = "app.voxbridge.io/room/VB-84A";
+    s4.classList.remove("hidden");
+  } else if (step === 5) {
+    // 5. Post-call recap showing Download PDF & Download CSV options
+    if (urlBar) urlBar.innerText = "app.voxbridge.io/recap/VB-84A";
+    s5.classList.remove("hidden");
+    if (folderZone) folderZone.classList.add("hidden");
+  } else if (step === 6) {
+    // 6. PDF clicked -> PDF badge appears and flies into local folder
+    if (urlBar) urlBar.innerText = "app.voxbridge.io/recap/VB-84A • Exporting PDF";
+    s5.classList.remove("hidden");
+    if (folderZone) {
+      folderZone.classList.remove("hidden");
+      // Re-trigger CSS keyframe animations cleanly on every loop
+      if (flyingPdf) {
+        flyingPdf.classList.remove("animate-pdf-to-folder");
+        void flyingPdf.offsetWidth;
+        flyingPdf.classList.add("animate-pdf-to-folder");
+      }
+      if (targetFolder) {
+        targetFolder.classList.remove("animate-folder-receive");
+        void targetFolder.offsetWidth;
+        targetFolder.classList.add("animate-folder-receive");
+      }
+    }
   }
 };
 
-window.advanceSpeakerTurn = function () {
-  if (currentStage === 1) window.setLiveStage(2);
-  else if (currentStage === 2) window.setLiveStage(3);
-  else window.setLiveStage(1);
-};
-
-window.toggleAutoPlay = function () {
-  const icon = document.getElementById("autoPlayIcon");
-  if (isAutoPlaying) {
-    clearInterval(autoPlayInterval);
-    autoPlayInterval = null;
-    isAutoPlaying = false;
-    if (icon) icon.innerText = "play_arrow";
-  } else {
-    isAutoPlaying = true;
-    if (icon) icon.innerText = "pause";
-    startAutoPlayLoop();
-  }
-};
-
-function startAutoPlayLoop() {
-  if (autoPlayInterval) clearInterval(autoPlayInterval);
-  autoPlayInterval = setInterval(() => {
-    if (!isAutoPlaying) return;
-    const nextStage = currentStage >= 3 ? 1 : currentStage + 1;
-    window.setLiveStage(nextStage);
-  }, 5500);
+function startWorkflowTourLoop() {
+  if (wfAutoPlayTimer) clearInterval(wfAutoPlayTimer);
+  wfAutoPlayTimer = setInterval(() => {
+    if (!wfIsPlaying) return;
+    const next = wfCurrentStep >= 6 ? 1 : wfCurrentStep + 1;
+    window.setWorkflowStep(next);
+  }, 3200);
 }
+
+window.toggleWorkflowAutoPlay = function () {
+  const icon = document.getElementById("wfAutoPlayIcon");
+  wfIsPlaying = !wfIsPlaying;
+  if (icon) icon.innerText = wfIsPlaying ? "pause" : "play_arrow";
+};
 
 // =========================================================
 // 6. ROOM PAGE SIMULATION + CSV & PDF EXPORT
@@ -555,6 +534,7 @@ window.updateTimeCalculator = function (hourVal) {
   const utcHour = hour - baseInfo.utcOffset;
 
   const timeDisplay = document.getElementById("displaySelectedTime");
+  const berlinDisplay = document.getElementById("convertedBerlinTime");
   const nycDisplay = document.getElementById("convertedNycTime");
   const spDisplay = document.getElementById("convertedSaoPauloTime");
   const tokyoDisplay = document.getElementById("convertedTokyoTime");
@@ -563,11 +543,76 @@ window.updateTimeCalculator = function (hourVal) {
 
   if (!timeDisplay) return;
 
+  const berlinStr = formatHour12(utcHour + 1);
+  const nycStr = formatHour12(utcHour - 5);
+  const spStr = formatHour12(utcHour - 3);
+  const tokyoStr = formatHour12(utcHour + 9);
+
   const pad = (n) => (n < 10 ? "0" + n : n);
   timeDisplay.innerText = `${pad(hour)}:00 (${formatHour12(hour)} ${baseInfo.label})`;
-  nycDisplay.innerText = formatHour12(utcHour - 5);
-  spDisplay.innerText = formatHour12(utcHour - 3);
-  tokyoDisplay.innerText = formatHour12(utcHour + 9);
+
+  if (berlinDisplay) berlinDisplay.innerText = berlinStr;
+  if (nycDisplay) nycDisplay.innerText = nycStr;
+  if (spDisplay) spDisplay.innerText = spStr;
+  if (tokyoDisplay) tokyoDisplay.innerText = tokyoStr;
+
+  // Update Map Pin Live Clocks
+  const mapTimeBerlin = document.getElementById("mapTimeBerlin");
+  const mapTimeNyc = document.getElementById("mapTimeNyc");
+  const mapTimeSp = document.getElementById("mapTimeSp");
+  const mapTimeTokyo = document.getElementById("mapTimeTokyo");
+
+  if (mapTimeBerlin) mapTimeBerlin.innerText = berlinStr;
+  if (mapTimeNyc) mapTimeNyc.innerText = nycStr;
+  if (mapTimeSp) mapTimeSp.innerText = spStr;
+  if (mapTimeTokyo) mapTimeTokyo.innerText = tokyoStr;
+
+  // Highlight Active Base City vs Partner Cities on Map & Cards
+  const cities = [
+    { tz: "Europe/Berlin", name: "Berlin", cardId: "tzCardBerlin", dotId: "pinDotBerlin", radarId: "pinRadarBerlin", badgeId: "pinBadgeBerlin", timeId: "mapTimeBerlin" },
+    { tz: "America/New_York", name: "New York", cardId: "tzCardNyc", dotId: "pinDotNyc", radarId: "pinRadarNyc", badgeId: "pinBadgeNyc", timeId: "mapTimeNyc" },
+    { tz: "Asia/Tokyo", name: "Tokyo", cardId: "tzCardTokyo", dotId: "pinDotTokyo", radarId: "pinRadarTokyo", badgeId: "pinBadgeTokyo", timeId: "mapTimeTokyo" },
+  ];
+
+  cities.forEach((c) => {
+    const isBase = currentBaseTz === c.tz;
+    const card = document.getElementById(c.cardId);
+    const dot = document.getElementById(c.dotId);
+    const radar = document.getElementById(c.radarId);
+    const badge = document.getElementById(c.badgeId);
+    const timeEl = document.getElementById(c.timeId);
+
+    if (card) {
+      card.className = isBase
+        ? "flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-primary-container/10 border border-primary-container/40 text-xs transition-all"
+        : "flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-theme text-xs transition-all";
+    }
+    if (dot) {
+      dot.className = isBase
+        ? "relative block w-4 h-4 rounded-full bg-blue-600 border-2 border-white shadow-lg"
+        : "relative block w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white shadow-md";
+    }
+    if (radar) {
+      radar.className = isBase
+        ? "map-pin-radar absolute inset-0 rounded-full bg-blue-500/60"
+        : "map-pin-radar absolute inset-0 rounded-full bg-emerald-500/50";
+    }
+    if (badge) {
+      badge.className = isBase
+        ? "absolute top-full left-1/2 -translate-x-1/2 mt-1.5 px-2.5 py-1 rounded-lg bg-primary-container text-white shadow-md text-center whitespace-nowrap"
+        : "absolute top-full left-1/2 -translate-x-1/2 mt-1.5 px-2.5 py-1 rounded-lg bg-surface-container/95 backdrop-blur-md border border-theme shadow-md text-center whitespace-nowrap";
+      const titleEl = badge.querySelector("div:first-child");
+      if (titleEl) {
+        titleEl.innerText = isBase ? `${c.name} (You)` : c.name;
+        titleEl.className = isBase ? "text-[10px] font-bold leading-tight" : "text-[10px] font-bold text-on-surface leading-tight";
+      }
+    }
+    if (timeEl) {
+      timeEl.className = isBase
+        ? "text-[10px] font-mono font-bold leading-tight"
+        : "text-[10px] font-mono font-bold text-emerald-500 leading-tight";
+    }
+  });
 
   if (hour >= 14 && hour <= 19) {
     convenienceBadge.innerText = "Good Overlap";
@@ -587,8 +632,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   initParallaxAndReveals();
 
-  if (document.getElementById("liveCallStage")) {
-    startAutoPlayLoop();
+  if (document.getElementById("workflowShowcaseRoot")) {
+    window.setWorkflowStep(1);
+    startWorkflowTourLoop();
   }
   if (document.getElementById("roomSimulationStage")) {
     window.initRoomPage();

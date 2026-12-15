@@ -1,198 +1,196 @@
 :root {
-  /* LIGHT MODE: 60% White, 30% Black, 10% Blue */
-  --bg-page: #ffffff;
-  --bg-surface: #ffffff;
-  --bg-surface-lowest: #f8fafc;
-  --bg-surface-low: #f1f5f9;
+  --bg-surface: #fafafa;
+  --bg-surface-lowest: #ffffff;
+  --bg-surface-low: #f4f4f6;
   --bg-surface-container: #ffffff;
-  --bg-surface-high: #e2e8f0;
-  --bg-surface-highest: #cbd5e1;
-  --bg-header: rgba(255, 255, 255, 0.88);
-  --bg-footer: #f8fafc;
-
+  --bg-surface-high: #eceef2;
+  --bg-surface-highest: #e2e5eb;
+  --bg-header: rgba(250, 250, 250, 0.82);
+  --bg-footer: #f4f4f6;
   --text-primary: #09090b;
-  --text-secondary: #27272a;
   --text-muted: #52525b;
-  --border-subtle: rgba(9, 9, 11, 0.12);
-  --border-strong: rgba(9, 9, 11, 0.25);
-
   --accent-blue: #2563eb;
   --accent-blue-hover: #1d4ed8;
   --accent-blue-text: #2563eb;
-  --accent-blue-dim: rgba(37, 99, 235, 0.1);
-  --card-hover-shadow: 0 20px 40px -15px rgba(9, 9, 11, 0.1), 0 0 0 1px rgba(37, 99, 235, 0.35);
+  --border-subtle: rgba(9, 9, 11, 0.08);
+  --border-strong: rgba(9, 9, 11, 0.16);
+  --shadow-studio: 0 20px 50px -12px rgba(9, 9, 11, 0.12), 0 0 0 1px rgba(9, 9, 11, 0.06);
 }
 
 html.dark {
-  /* DARK MODE: 60% Black/Slate, 30% White, 10% Blue */
-  --bg-page: #0a0a0c;
-  --bg-surface: #0f131d;
-  --bg-surface-lowest: #0a0e18;
-  --bg-surface-low: #171b26;
-  --bg-surface-container: #1c1f2a;
-  --bg-surface-high: #262a35;
-  --bg-surface-highest: #313540;
-  --bg-header: rgba(10, 10, 12, 0.88);
-  --bg-footer: #070709;
-
-  --text-primary: #f8fafc;
-  --text-secondary: #dfe2f1;
+  --bg-surface: #07080b;
+  --bg-surface-lowest: #0c0e14;
+  --bg-surface-low: #11141d;
+  --bg-surface-container: #151924;
+  --bg-surface-high: #1d2230;
+  --bg-surface-highest: #262c3d;
+  --bg-header: rgba(7, 8, 11, 0.8);
+  --bg-footer: #0c0e14;
+  --text-primary: #f4f4f5;
   --text-muted: #a1a1aa;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.18);
-
-  --accent-blue: #2563eb;
-  --accent-blue-hover: #1d4ed8;
+  --accent-blue: #3b82f6;
+  --accent-blue-hover: #2563eb;
   --accent-blue-text: #60a5fa;
-  --accent-blue-dim: rgba(37, 99, 235, 0.16);
-  --card-hover-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(96, 165, 250, 0.4);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --shadow-studio: 0 25px 60px -15px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
-@layer base {
-  html {
-    scroll-behavior: smooth;
-  }
-  html,
-  body {
-    margin: 0;
-    padding: 0;
-    background-color: var(--bg-page);
-    color: var(--text-secondary);
-    transition: background-color 0.25s ease, color 0.25s ease;
-  }
-  body {
-    overscroll-behavior: none;
-  }
-  main > :first-child {
-    margin-top: 0 !important;
-  }
-  main > :last-child {
-    margin-bottom: 0 !important;
-  }
+/* Studio Mesh & Subtle Dot Grid */
+.studio-grid-bg {
+  background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
-::-webkit-scrollbar {
-  display: none;
+.studio-window {
+  box-shadow: var(--shadow-studio);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s ease;
 }
 
-/* =========================================================
-   1. GPU-ACCELERATED PARALLAX LAYERS
-   ========================================================= */
-.parallax-layer {
-  will-change: transform;
-  transform: translate3d(0, 0, 0);
+/* Micro-interactions */
+.hover-card {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.hover-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent-blue);
+  box-shadow: 0 14px 30px -10px rgba(37, 99, 235, 0.16);
 }
 
-/* =========================================================
-   2. SCROLL-TRIGGERED STAGGER REVEALS
-   ========================================================= */
+.hover-btn {
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+.hover-btn:hover {
+  transform: translateY(-1px);
+}
+.hover-btn:active {
+  transform: scale(0.98);
+}
+
+/* Scroll Reveals */
 .reveal-on-scroll {
   opacity: 0;
-  transform: translate3d(0, 26px, 0);
-  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: opacity, transform;
+  transform: translateY(18px);
+  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
-
 .reveal-on-scroll.is-visible {
   opacity: 1;
-  transform: translate3d(0, 0, 0);
+  transform: translateY(0);
 }
-
-.reveal-delay-1 { transition-delay: 80ms; }
-.reveal-delay-2 { transition-delay: 160ms; }
-.reveal-delay-3 { transition-delay: 240ms; }
+.reveal-delay-1 { transition-delay: 0.08s; }
+.reveal-delay-2 { transition-delay: 0.16s; }
 
 /* =========================================================
-   3. SMOOTH STARTUP HOVER MICRO-INTERACTIONS
+   CINEMATIC WORKFLOW DEMO ANIMATIONS (Phase 2.5)
    ========================================================= */
-
-/* Interactive Feature & Pricing Cards */
-.hover-card {
-  position: relative;
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-              box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-              border-color 0.25s ease,
-              background-color 0.25s ease;
+.demo-camera-canvas {
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+  transform-origin: center center;
 }
 
-.hover-card:hover {
-  transform: translate3d(0, -4px, 0);
-  box-shadow: var(--card-hover-shadow);
-  border-color: var(--accent-blue);
+/* Stage 1: Zoom in onto the "Get Started" CTA */
+.camera-zoom-cta {
+  transform: scale(1.16) translateY(-6px);
 }
 
-/* Icon Badge Scale & Tilt on Card Hover */
-.hover-card .card-icon-box {
-  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
-              background-color 0.25s ease;
+/* Stage 2: Zoom out to reveal full Slot Booking Matrix */
+.camera-zoom-out {
+  transform: scale(1) translateY(0);
 }
 
-.hover-card:hover .card-icon-box {
-  transform: scale(1.08) rotate(-3deg);
+/* Animated Cursor Click Ripple */
+@keyframes cursorTap {
+  0% { transform: scale(1); }
+  45% { transform: scale(0.86); }
+  100% { transform: scale(1); }
+}
+.animate-cursor-tap {
+  animation: cursorTap 0.65s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
-/* Primary & Secondary CTA Buttons */
-.hover-btn {
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-              box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-              background-color 0.2s ease,
-              border-color 0.2s ease;
+@keyframes pulseRing {
+  0% { transform: scale(0.85); opacity: 0.85; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+.animate-pulse-ring {
+  animation: pulseRing 1.3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
-.hover-btn:hover {
-  transform: translate3d(0, -2px, 0);
+/* Match Notification Toast Slide-Down */
+@keyframes toastSlideIn {
+  0% { opacity: 0; transform: translateY(-18px) scale(0.95); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.animate-toast-in {
+  animation: toastSlideIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.hover-btn:active {
-  transform: translate3d(0, 0, 0) scale(0.98);
-}
-
-/* Sliding Underline for Navbar Links */
-.nav-link-animated {
-  position: relative;
-  padding-bottom: 2px;
-}
-
-.nav-link-animated::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: -2px;
-  width: 100%;
-  height: 2px;
-  background-color: var(--accent-blue);
-  transform: scaleX(0);
-  transform-origin: right;
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-  border-radius: 9999px;
-}
-
-.nav-link-animated:hover::after {
-  transform: scaleX(1);
-  transform-origin: left;
-}
-
-/* Timezone Row Subtle Slide on Hover */
-.tz-row-hover {
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-              border-color 0.22s ease;
-}
-
-.tz-row-hover:hover {
-  transform: translate3d(4px, 0, 0);
-  border-color: var(--accent-blue);
-}
-
-/* Respect Accessibility Reduced-Motion Preferences */
-@media (prefers-reduced-motion: reduce) {
-  .parallax-layer,
-  .reveal-on-scroll,
-  .hover-card,
-  .hover-btn,
-  .tz-row-hover {
-    transition: none !important;
-    transform: none !important;
-    opacity: 1 !important;
+/* Stage 6: PDF Badge Appears & Flies Into Folder */
+@keyframes pdfFlyIntoFolder {
+  0% {
+    opacity: 0;
+    transform: translate(-120px, -10px) scale(0.6) rotate(-8deg);
   }
+  22% {
+    opacity: 1;
+    transform: translate(-110px, -22px) scale(1.08) rotate(-4deg);
+  }
+  55% {
+    opacity: 1;
+    transform: translate(10px, -38px) scale(1) rotate(6deg);
+  }
+  85% {
+    opacity: 0.9;
+    transform: translate(118px, 4px) scale(0.42) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(122px, 12px) scale(0.2);
+  }
+}
+.animate-pdf-to-folder {
+  animation: pdfFlyIntoFolder 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes folderBounceAccept {
+  0%, 72% { transform: scale(1); }
+  84% { transform: scale(1.16); border-color: var(--accent-blue); }
+  100% { transform: scale(1); }
+}
+.animate-folder-receive {
+  animation: folderBounceAccept 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* =========================================================
+   INTERACTIVE WORLD MAP TIME ZONE VISUALIZER
+   ========================================================= */
+.world-map-asset {
+  mix-blend-mode: multiply;
+  opacity: 0.85;
+  transition: filter 0.35s ease, opacity 0.35s ease;
+}
+
+html.dark .world-map-asset {
+  mix-blend-mode: screen;
+  filter: brightness(1.35) contrast(1.1);
+  opacity: 0.9;
+}
+
+.map-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+}
+
+.map-pin:hover {
+  z-index: 30;
+}
+
+@keyframes mapRadarPulse {
+  0% { transform: scale(1); opacity: 0.85; }
+  100% { transform: scale(2.8); opacity: 0; }
+}
+
+.map-pin-radar {
+  animation: mapRadarPulse 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
