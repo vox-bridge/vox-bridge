@@ -68,11 +68,16 @@
           <span class="material-symbols-outlined text-[19px]" id="themeToggleIcon">dark_mode</span>
         </button>
 
+        <button onclick="window.logoutUser()" class="hidden sm:inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-surface-container-low border border-theme hover:border-red-500/40 hover:text-red-500 text-on-surface-variant font-semibold text-xs transition-colors cursor-pointer hover-btn" title="Log out">
+          <span class="material-symbols-outlined text-[17px]">logout</span>
+          <span>Log Out</span>
+        </button>
+
         <button id="mobileMenuToggle" class="md:hidden p-2.5 rounded-xl bg-surface-container-low border border-theme text-on-surface" onclick="document.getElementById('mobileNavMenu').classList.toggle('hidden')">
           <span class="material-symbols-outlined text-[20px]">menu</span>
         </button>
 
-        <button onclick="window.enterProtectedRoom()" class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary-container hover:bg-secondary-container text-white font-semibold text-sm shadow-md shadow-blue-600/20 cursor-pointer hover-btn">
+        <button onclick="window.joinLatestActiveCall()" class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary-container hover:bg-secondary-container text-white font-semibold text-sm shadow-md shadow-blue-600/20 cursor-pointer hover-btn">
           <span>Join Active Call</span>
           <span class="material-symbols-outlined text-[17px]">call</span>
         </button>
@@ -83,6 +88,7 @@
       <a class="text-sm text-on-surface-variant" href="index.html">Home</a>
       <a class="text-sm text-on-surface font-semibold" href="dashboard.html">Dashboard</a>
       <a class="text-sm text-on-surface-variant" href="account.html">Account</a>
+      <button onclick="window.logoutUser()" class="text-left text-sm text-red-500 font-semibold pt-1 cursor-pointer">Log Out</button>
     </div>
   </header>
 
@@ -93,7 +99,7 @@
       <!-- Top Greeting & Quick Stats -->
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <span class="text-xs font-bold uppercase tracking-wider text-primary">Speaking Workspace</span>
+          <span class="text-xs font-bold uppercase tracking-wider text-primary">Welcome back, <span data-user-first-name>Speaker</span></span>
           <h1 class="font-display text-3xl sm:text-4xl font-extrabold text-on-surface tracking-tight mt-1">Speaking Dashboard</h1>
           <p class="text-sm text-on-surface-variant mt-1">Book a time slot, join a matched 1-on-1 call, or export past session recaps.</p>
         </div>

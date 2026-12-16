@@ -101,15 +101,15 @@ router.post("/login", authLimiter, async (req, res) => {
   }
 });
 
-// POST /api/auth/logout
 router.post("/logout", (req, res) => {
   res.clearCookie("vb_token", {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
   });
   res.json({ message: "Logged out successfully." });
 });
+
 
 // GET /api/auth/me (Used to hydrate dashboard/account and guard room.html)
 router.get("/me", protect, (req, res) => {

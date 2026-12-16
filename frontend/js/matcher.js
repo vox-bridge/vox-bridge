@@ -60,6 +60,7 @@ window.loadDashboardMatches = async function () {
       window.apiFetch("/sessions/upcoming"),
       window.apiFetch("/slots/my"),
     ]);
+    window.latestUpcomingSessionId = sessions[0]?.id || null;
 
     if (matchCountBadge) {
       matchCountBadge.innerText = `${sessions.length} Match${sessions.length === 1 ? "" : "es"} Ready`;
@@ -106,6 +107,23 @@ window.loadDashboardMatches = async function () {
 window.cancelOpenSlot = async function (slotId) {
   await window.apiFetch(`/slots/${slotId}`, { method: "DELETE" });
   await window.loadDashboardMatches();
+};
+
+window.joinLatestActiveCall = async function () {
+  if (window.latestUpcomingSessionId) {
+    window.location.href = `room.html?sessionId=${window.latestUpcomingSessionId}`;
+    return;
+  }
+  try {
+    const { sessions } = await window.apiFetch("/sessions/upcoming");
+    if (sessions && sessions.length > 0) {
+      window.location.href = `room.html?sessionId=${sessions[0].id}`;
+    } else {
+      alert("No matched calls yet. Book a speaking slot first to pair with a partner.");
+    }
+  } catch (err) {
+    alert(err.message || "Could not load your active sessions.");
+  }
 };
 
 document.addEventListener("DOMContentLoaded", async () => {

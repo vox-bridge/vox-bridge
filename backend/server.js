@@ -1,9 +1,16 @@
 require("dotenv").config();
+const http = require("http");
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 const cookieParser = require("cookie-parser");
+const jwt = require("jsonwebtoken");
+const mongoose = require("mongoose");
+const { Server } = require("socket.io");
+
 const connectDB = require("./config/db");
+const User = require("./models/user");
+const Session = require("./models/session");
 const authRoutes = require("./routes/authRoutes");
 const slotRoutes = require("./routes/slotRoutes");
 const sessionRoutes = require("./routes/sessionRoutes");
@@ -11,6 +18,7 @@ const sessionRoutes = require("./routes/sessionRoutes");
 connectDB();
 
 const app = express();
+const server = http.createServer(app);
 
 // Allow both localhost and 127.0.0.1 from VS Code Live Server
 const allowedOrigins = [
@@ -18,17 +26,24 @@ const allowedOrigins = [
   "http://127.0.0.1:5500",
 ];
 
+const corsOriginCheck = function (origin, callback) {
+  if (!origin || allowedOrigins.includes(origin)) {
+    callback(null, true);
+  } else {
+    callback(new Error("Not allowed by CORS"));
+  }
+};
+
 // Security & Parsing Middleware
-app.use(helmet());
+app.use(
+  helmet({
+    // Allows frontend on :5500 to load /socket.io/socket.io.js from :5000
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  })
+);
 app.use(
   cors({
-    origin: function (origin, callback) {
-      if (!origin || allowedOrigins.includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error("Not allowed by CORS"));
-      }
-    },
+    origin: corsOriginCheck,
     credentials: true,
   })
 );
@@ -40,12 +55,200 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "ok", service: "VoxBridge API" });
 });
 
-// Auth routes
+// REST Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/slots", slotRoutes);
 app.use("/api/sessions", sessionRoutes);
 
+// =========================================================
+// SOCKET.IO SIGNALING SERVER (Phase 3 WebRTC)
+// =========================================================
+const io = new Server(server, {
+  cors: {
+    origin: corsOriginCheck,
+    credentials: true,
+  },
+});
+
+function parseCookies(cookieHeader = "") {
+  return cookieHeader.split(";").reduce((acc, part) => {
+    const idx = part.indexOf("=");
+    if (idx === -1) return acc;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    if (key) {
+      try {
+        acc[key] = decodeURIComponent(val);
+      } catch {
+        acc[key] = val;
+      }
+    }
+    return acc;
+  }, {});
+}
+
+// Authenticate Socket.io connections using the HttpOnly vb_token cookie
+io.use(async (socket, next) => {
+  try {
+    const cookies = parseCookies(socket.handshake.headers.cookie || "");
+    const token = cookies.vb_token;
+    if (!token) {
+      return next(new Error("Unauthorized: Please log in first."));
+    }
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const userId = decoded.id || decoded.userId || decoded._id;
+    if (!userId) {
+      return next(new Error("Unauthorized: Invalid token payload."));
+    }
+
+    const user = await User.findById(userId).select("name email timezone");
+    if (!user) {
+      return next(new Error("Unauthorized: User not found."));
+    }
+
+    socket.user = user;
+    next();
+  } catch (err) {
+    next(new Error("Unauthorized: Invalid or expired session."));
+  }
+});
+
+io.on("connection", (socket) => {
+  socket.data.sessionId = null;
+  socket.data.userId = String(socket.user._id);
+
+  const isInRoom = (sessionId) =>
+    Boolean(sessionId) && socket.data.sessionId === String(sessionId);
+
+  socket.on("join-room", async ({ sessionId } = {}) => {
+    try {
+      if (!sessionId || !mongoose.Types.ObjectId.isValid(sessionId)) {
+        socket.emit("room-error", { message: "Invalid room session ID." });
+        return;
+      }
+
+      const session = await Session.findById(sessionId);
+      if (!session) {
+        socket.emit("room-error", { message: "Room session not found." });
+        return;
+      }
+
+      const isParticipant = session.participants.some(
+        (p) => String(p) === socket.data.userId
+      );
+      if (!isParticipant) {
+        socket.emit("room-error", {
+          message: "Access denied: You are not assigned to this room.",
+        });
+        return;
+      }
+
+      if (session.status === "completed") {
+        socket.emit("room-error", {
+          message: "This speaking session has already ended.",
+        });
+        return;
+      }
+
+      const roomId = String(session._id);
+
+      // Clean up any stale tab belonging to the same user in this room
+      const existingSockets = await io.in(roomId).fetchSockets();
+      for (const s of existingSockets) {
+        if (s.id !== socket.id && s.data.userId === socket.data.userId) {
+          s.emit("room-error", {
+            message: "This room was opened in another tab.",
+          });
+          s.leave(roomId);
+          s.data.sessionId = null;
+        }
+      }
+
+      const activePeers = (await io.in(roomId).fetchSockets()).filter(
+        (s) => s.id !== socket.id && s.data.userId !== socket.data.userId
+      );
+
+      await socket.join(roomId);
+      socket.data.sessionId = roomId;
+
+      if (activePeers.length >= 1 && session.status === "scheduled") {
+        session.status = "active";
+        await session.save();
+      }
+
+      socket.emit("room-joined", {
+        sessionId: roomId,
+        roomCode: session.roomCode,
+        peerCount: activePeers.length,
+      });
+
+      socket.to(roomId).emit("peer-joined", {
+        userId: socket.data.userId,
+        name: socket.user.name,
+      });
+    } catch (err) {
+      console.error("Socket join-room error:", err);
+      socket.emit("room-error", { message: "Could not join room." });
+    }
+  });
+
+  socket.on("webrtc-offer", ({ sessionId, offer } = {}) => {
+    if (!isInRoom(sessionId) || !offer) return;
+    socket.to(String(sessionId)).emit("webrtc-offer", {
+      offer,
+      fromUserId: socket.data.userId,
+    });
+  });
+
+  socket.on("webrtc-answer", ({ sessionId, answer } = {}) => {
+    if (!isInRoom(sessionId) || !answer) return;
+    socket.to(String(sessionId)).emit("webrtc-answer", {
+      answer,
+      fromUserId: socket.data.userId,
+    });
+  });
+
+  socket.on("webrtc-ice-candidate", ({ sessionId, candidate } = {}) => {
+    if (!isInRoom(sessionId) || !candidate) return;
+    socket.to(String(sessionId)).emit("webrtc-ice-candidate", {
+      candidate,
+      fromUserId: socket.data.userId,
+    });
+  });
+
+  socket.on("mute-status", ({ sessionId, muted } = {}) => {
+    if (!isInRoom(sessionId)) return;
+    socket.to(String(sessionId)).emit("mute-status", {
+      muted: Boolean(muted),
+      fromUserId: socket.data.userId,
+    });
+  });
+
+  socket.on("end-call", async ({ sessionId } = {}) => {
+    if (!isInRoom(sessionId)) return;
+    const roomId = String(sessionId);
+    try {
+      await Session.findByIdAndUpdate(roomId, { status: "completed" });
+    } catch (err) {
+      console.error("Failed to mark session completed:", err);
+    }
+    socket.to(roomId).emit("call-ended", { byName: socket.user.name });
+    socket.leave(roomId);
+    socket.data.sessionId = null;
+  });
+
+  socket.on("disconnect", () => {
+    if (socket.data.sessionId) {
+      socket.to(socket.data.sessionId).emit("peer-left", {
+        userId: socket.data.userId,
+        name: socket.user.name,
+      });
+    }
+  });
+});
+
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`VoxBridge backend running on http://localhost:${PORT}`);
+server.listen(PORT, () => {
+  console.log(`VoxBridge backend + Socket.io running on http://localhost:${PORT}`);
 });
