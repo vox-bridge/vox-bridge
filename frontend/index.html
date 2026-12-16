@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="demo-stage.css" />
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script>
     window.tailwind = window.tailwind || {};
@@ -49,8 +50,7 @@
 </head>
 <body class="bg-surface font-sans text-on-surface antialiased selection:bg-primary-container selection:text-white min-h-screen flex flex-col justify-between">
 
-  <!-- Studio Glass Header -->
-    <!-- Minimal Public Header (Logo + Theme Toggle + Get Started) -->
+  <!-- Minimal Public Header (Logo + Theme Toggle + Get Started) -->
   <header class="fixed top-0 left-0 right-0 z-50 backdrop-blur-xl border-b border-theme" style="background-color: var(--bg-header);">
     <div class="h-20 w-full max-w-7xl mx-auto px-6 lg:px-8 flex items-center justify-between">
       <a class="flex items-center gap-3 group" href="index.html">
@@ -96,7 +96,7 @@
 
           <div class="mt-8 flex flex-col sm:flex-row items-center gap-3.5 z-20">
             <button class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-primary-container hover:bg-secondary-container text-white font-semibold text-sm shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 group cursor-pointer hover-btn" onclick="window.handleGetStarted()">
-              <span>Book Mock Session</span>
+              <span>Get Started</span>
               <span class="material-symbols-outlined text-[18px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
             </button>
             <a class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-surface-container border border-theme text-on-surface font-semibold text-sm hover:bg-surface-container-high flex items-center justify-center gap-2 shadow-sm hover-btn" href="dashboard.html">
@@ -106,220 +106,376 @@
           </div>
         </div>
 
-        <!-- INTERACTIVE 6-STAGE ANIMATED WORKFLOW SHOWCASE -->
-        <div class="w-full max-w-5xl mt-14 relative" id="workflowShowcaseRoot">
-          <div class="w-full bg-surface-container rounded-2xl border border-theme studio-window overflow-hidden">
+        <!-- FULL-SOFTWARE CINEMATIC CAMERA WALKTHROUGH -->
+        <div id="voxbridgeDemoSection" class="vb-demo-section w-full max-w-[1120px] mt-14 relative" style="padding: 0;" aria-label="VoxBridge software walkthrough">
+          <div class="vb-demo-inner">
+            <div class="vb-cam-shell">
+              <div id="vbCamViewport" class="vb-cam-viewport">
+                <div id="vbCamStage" class="vb-cam-stage">
 
-            <!-- Studio Top Window Chrome & Stepper Pills -->
-            <div class="bg-surface-container-low px-4 sm:px-6 py-3.5 border-b border-theme flex flex-wrap items-center justify-between gap-3">
-              <div class="flex items-center gap-3">
-                <div class="flex items-center gap-1.5">
-                  <span class="w-3 h-3 rounded-full bg-rose-400/90"></span>
-                  <span class="w-3 h-3 rounded-full bg-amber-400/90"></span>
-                  <span class="w-3 h-3 rounded-full bg-emerald-400/90"></span>
-                </div>
-                <div class="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-md bg-surface-container border border-theme text-[11px] font-mono text-on-surface-variant">
-                  <span class="material-symbols-outlined text-[13px] text-emerald-500">lock</span>
-                  <span id="demoBrowserUrl">app.voxbridge.io</span>
-                </div>
-              </div>
-
-              <!-- 6-Step Interactive Storyboard Controller -->
-              <div class="flex items-center gap-1 bg-surface-container p-1 rounded-xl border border-theme overflow-x-auto">
-                <button onclick="window.setWorkflowStep(1)" id="wfStepBtn1" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer">1. Start</button>
-                <button onclick="window.setWorkflowStep(2)" id="wfStepBtn2" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer">2. Book Slot</button>
-                <button onclick="window.setWorkflowStep(3)" id="wfStepBtn3" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer">3. Match</button>
-                <button onclick="window.setWorkflowStep(4)" id="wfStepBtn4" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer">4. Live Call</button>
-                <button onclick="window.setWorkflowStep(5)" id="wfStepBtn5" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer">5. Recap</button>
-                <button onclick="window.setWorkflowStep(6)" id="wfStepBtn6" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer">6. Export</button>
-                <button onclick="window.toggleWorkflowAutoPlay()" id="wfAutoPlayBtn" class="ml-1 p-1 rounded-lg bg-surface-container-high text-primary hover:opacity-80 cursor-pointer flex items-center" title="Pause / Resume Tour">
-                  <span class="material-symbols-outlined text-[15px]" id="wfAutoPlayIcon">pause</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Animated Progress Bar -->
-            <div class="w-full h-1 bg-surface-container-high overflow-hidden">
-              <div id="wfProgressBar" class="h-full bg-gradient-to-r from-blue-600 to-indigo-500 transition-all duration-500" style="width: 16.6%;"></div>
-            </div>
-
-            <!-- CINEMATIC VIEWPORT STAGE -->
-            <div class="relative min-h-[410px] sm:min-h-[430px] p-6 sm:p-10 flex items-center justify-center overflow-hidden bg-gradient-to-b from-surface-container to-surface-container-low">
-
-              <!-- STAGE 1: ZOOM IN ON "GET STARTED" BUTTON -->
-              <div id="wfScene1" class="demo-camera-canvas camera-zoom-cta w-full max-w-xl text-center space-y-6">
-                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-container/10 text-primary text-xs font-semibold">
-                  <span class="material-symbols-outlined text-[15px]">ads_click</span>
-                  <span>Step 1 — Launch in one click</span>
-                </div>
-                <div class="bg-surface-container-lowest border border-theme rounded-2xl p-8 shadow-xl space-y-5 relative">
-                  <h3 class="font-display text-2xl sm:text-3xl font-extrabold text-on-surface">Ready to speak German today?</h3>
-                  <p class="text-sm text-on-surface-variant">No endless text chats. Pick a 30-minute window and start talking.</p>
-                  <div class="relative inline-flex items-center justify-center pt-2">
-                    <span class="absolute inset-0 rounded-xl bg-primary-container/40 animate-pulse-ring"></span>
-                    <button onclick="window.setWorkflowStep(2)" class="relative px-8 py-4 rounded-xl bg-primary-container text-white font-bold text-base shadow-xl shadow-blue-600/30 flex items-center gap-2 animate-cursor-tap cursor-pointer">
-                      <span>Get Started</span>
-                      <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
-                    </button>
-                    <span class="material-symbols-outlined text-[28px] text-on-surface drop-shadow-md absolute -bottom-5 -right-5 rotate-[-12deg] pointer-events-none">near_me</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- STAGE 2 & 3: ZOOM OUT TO SLOT BOOKING + MATCH NOTIFICATION -->
-              <div id="wfScene2" class="demo-camera-canvas camera-zoom-out hidden w-full max-w-3xl space-y-5">
-                <div id="wfMatchToast" class="hidden animate-toast-in bg-emerald-500/12 border border-emerald-500/40 rounded-xl px-5 py-3.5 flex items-center justify-between gap-4 shadow-lg">
-                  <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0">
-                      <span class="material-symbols-outlined text-[20px]">check_circle</span>
+                  <!-- Persistent Window Chrome -->
+                  <div class="vb-window-bar">
+                    <div class="vb-traffic">
+                      <span class="vb-dot r"></span>
+                      <span class="vb-dot y"></span>
+                      <span class="vb-dot g"></span>
                     </div>
-                    <div>
-                      <div class="text-sm font-bold text-on-surface">Match Found with Lukas Weber (Native German)!</div>
-                      <div class="text-xs text-on-surface-variant">Tandem Exchange • 15:00 - 15:30 CET • Room #VB-84A ready</div>
+                    <div class="vb-url-pill">
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                      <span id="vbUrlText">app.voxbridge.io/dashboard</span>
                     </div>
-                  </div>
-                  <span class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold shrink-0">Entering Room...</span>
-                </div>
-
-                <div class="bg-surface-container-lowest border border-theme rounded-2xl p-6 sm:p-7 shadow-lg space-y-5">
-                  <div class="flex items-center justify-between border-b border-theme pb-4">
-                    <div>
-                      <span class="text-[11px] font-bold uppercase tracking-wider text-primary">Step 2 — UTC Slot Matcher</span>
-                      <h3 class="font-display text-xl font-bold text-on-surface mt-0.5">Select Languages &amp; Free Time Window</h3>
-                    </div>
-                    <span class="px-3 py-1 rounded-full bg-primary-container/12 text-primary text-xs font-semibold">Tandem Exchange</span>
+                    <div class="vb-win-meta">P2P READY</div>
                   </div>
 
-                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div class="p-3.5 rounded-xl bg-surface-container border border-theme">
-                      <div class="text-[11px] text-on-surface-variant">I Speak</div>
-                      <div class="text-sm font-bold text-on-surface mt-1 flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-blue-500"></span>English (Fluent)
-                      </div>
-                    </div>
-                    <div class="p-3.5 rounded-xl bg-surface-container border border-theme">
-                      <div class="text-[11px] text-on-surface-variant">I Want to Practice</div>
-                      <div class="text-sm font-bold text-on-surface mt-1 flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-amber-500"></span>German (Deutsch)
-                      </div>
-                    </div>
-                    <div class="p-3.5 rounded-xl bg-primary-container/10 border border-primary-container/40">
-                      <div class="text-[11px] text-primary font-semibold">Selected Slot (CET)</div>
-                      <div class="text-sm font-bold text-on-surface mt-1 flex items-center justify-between">
-                        <span>15:00 – 15:30</span>
-                        <span class="material-symbols-outlined text-[16px] text-primary">check_circle</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="flex items-center justify-between pt-2">
-                    <span class="text-xs text-on-surface-variant">48 active speakers available in this UTC overlap</span>
-                    <button onclick="window.setWorkflowStep(3)" id="wfBookBtnMock" class="px-5 py-2.5 rounded-xl bg-primary-container text-white text-xs font-bold shadow-md flex items-center gap-1.5 cursor-pointer">
-                      <span class="material-symbols-outlined text-[16px]">event_available</span>
-                      <span id="wfBookBtnLabel">Confirm Slot Booking</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- STAGE 4: LIVE CONVERSATION WITH AI WHISPER CUE -->
-              <div id="wfScene4" class="demo-camera-canvas hidden w-full max-w-4xl space-y-4">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div class="bg-surface-container-lowest border border-theme rounded-2xl p-5 space-y-4">
-                    <div class="flex items-center justify-between">
-                      <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-full bg-indigo-600 text-white font-bold text-sm flex items-center justify-center">LW</div>
-                        <div>
-                          <div class="text-sm font-bold text-on-surface">Lukas Weber <span class="text-[11px] font-medium text-primary ml-1">Native DE</span></div>
-                          <div class="text-xs text-on-surface-variant">Berlin • 15:02 CET</div>
+                  <!-- Persistent App Layout -->
+                  <div class="vb-app-body">
+                    <!-- Sidebar Navigation (Never reloads) -->
+                    <aside class="vb-sidebar">
+                      <div>
+                        <div class="vb-brand">
+                          <div class="vb-brand-mark">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12v0M8 8v8M12 5v14M16 9v6M20 12v0"/></svg>
+                          </div>
+                          <span class="vb-brand-name">VoxBridge</span>
                         </div>
-                      </div>
-                      <span class="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-[11px] font-medium">Listening</span>
-                    </div>
-                    <div class="p-3.5 rounded-xl bg-surface-container border border-theme text-xs text-on-surface-variant italic">
-                      “Was machst du normalerweise nach der Uni, wenn du Feierabend hast?”
-                    </div>
-                  </div>
 
-                  <div class="bg-surface-container-lowest ring-2 ring-primary-container rounded-2xl p-5 space-y-4 shadow-lg">
-                    <div class="flex items-center justify-between">
-                      <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-full bg-blue-600 text-white font-bold text-sm flex items-center justify-center">YOU</div>
-                        <div>
-                          <div class="text-sm font-bold text-on-surface">Speaking Live</div>
-                          <div class="text-xs text-emerald-500 font-semibold flex items-center gap-1">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>21ms WebRTC Audio
+                        <div id="vbNavList" class="vb-nav-list">
+                          <div id="vbNavPill" class="vb-nav-pill"></div>
+                          <div class="vb-nav-item is-active" data-nav="dashboard">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                            <span>Dashboard</span>
+                          </div>
+                          <div class="vb-nav-item" data-nav="room">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+                            <span>Live Room</span>
+                          </div>
+                          <div class="vb-nav-item" data-nav="recap">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+                            <span>Recaps</span>
+                          </div>
+                          <div class="vb-nav-item" data-nav="account">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+                            <span>Account</span>
                           </div>
                         </div>
                       </div>
-                      <span class="px-2.5 py-1 rounded-full bg-primary-container text-white text-[11px] font-semibold">Speaking</span>
+
+                      <div class="vb-sidebar-user">
+                        <div class="vb-avatar">HM</div>
+                        <div style="min-width:0;">
+                          <div style="font-size:12px;font-weight:700;line-height:1.2;">Hanish Madasu</div>
+                          <div style="font-size:10px;color:var(--vb-muted);margin-top:2px;">Europe/Berlin (CET)</div>
+                        </div>
+                      </div>
+                    </aside>
+
+                    <!-- Main Content Shell -->
+                    <div class="vb-main-col">
+                      <div class="vb-app-topbar">
+                        <div>
+                          <div id="vbTopTitle" class="vb-topbar-title">Speaking Workspace</div>
+                          <div id="vbTopSub" class="vb-topbar-sub">UTC slot matcher &amp; upcoming 1-on-1 calls</div>
+                        </div>
+                        <div id="vbTopBadge" class="vb-live-chip">
+                          <span class="vb-pulse-dot"></span>
+                          <span id="vbTopBadgeText">AI Bridge Ready</span>
+                        </div>
+                      </div>
+
+                      <div class="vb-views-wrap">
+                        <!-- VIEW 1: DASHBOARD -->
+                        <div id="vbViewDashboard" class="vb-view is-visible">
+                          <div class="vb-dash-top">
+                            <div>
+                              <span class="vb-eyebrow-sm">Welcome back, Hanish</span>
+                              <h3>Speaking Dashboard</h3>
+                            </div>
+                            <div class="vb-kpi-row">
+                              <div class="vb-kpi">
+                                <div class="vb-kpi-label">Spoken Time</div>
+                                <div class="vb-kpi-val" id="vbKpiMins">142m</div>
+                              </div>
+                              <div class="vb-kpi">
+                                <div class="vb-kpi-label">Sessions</div>
+                                <div class="vb-kpi-val" id="vbKpiSessions">6 Calls</div>
+                              </div>
+                              <div class="vb-kpi">
+                                <div class="vb-kpi-label">Saved Cues</div>
+                                <div class="vb-kpi-val accent" id="vbKpiCues">29</div>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div class="vb-dash-grid">
+                            <!-- Left: Slot Matcher Card -->
+                            <div class="vb-card vb-matcher-card">
+                              <div>
+                                <span class="vb-eyebrow-sm">UTC Slot Matcher</span>
+                                <h4 class="vb-card-title" style="margin-top:3px;">Book a Speaking Call</h4>
+                                <p class="vb-card-sub">Match by language, level &amp; time window.</p>
+                              </div>
+
+                              <div class="vb-seg">
+                                <div class="vb-seg-btn active">Native ↔ Learner</div>
+                                <div class="vb-seg-btn">Same Language</div>
+                              </div>
+
+                              <div class="vb-field-grid">
+                                <div class="vb-field">
+                                  <label>I Speak</label>
+                                  <div class="vb-select"><span>English</span><span>▾</span></div>
+                                </div>
+                                <div class="vb-field">
+                                  <label>I'm Learning</label>
+                                  <div class="vb-select"><span>German (DE)</span><span>▾</span></div>
+                                </div>
+                              </div>
+
+                              <div class="vb-field-grid">
+                                <div class="vb-field">
+                                  <label>Time Zone</label>
+                                  <div class="vb-select"><span>Berlin (CET)</span><span>▾</span></div>
+                                </div>
+                                <div class="vb-field">
+                                  <label>Time Slot</label>
+                                  <div class="vb-select"><span>15:00 - 15:30</span><span>▾</span></div>
+                                </div>
+                              </div>
+
+                              <button id="vbBtnBook" type="button" class="vb-btn primary" style="width:100%;padding:12px;margin-top:auto;">
+                                <span id="vbBtnBookLabel">Book Call &amp; Match Partner →</span>
+                              </button>
+                            </div>
+
+                            <!-- Right: Ready to Join + Recent Recaps -->
+                            <div class="vb-right-stack">
+                              <div class="vb-card">
+                                <div class="vb-section-row">
+                                  <h4 class="vb-card-title">Ready to Join</h4>
+                                  <span id="vbMatchCount" class="vb-pill">0 Matches Ready</span>
+                                </div>
+
+                                <div id="vbMatchSlot" class="vb-match-slot">
+                                  <div class="vb-match-empty">No match yet — click "Book Call &amp; Match Partner" to pair.</div>
+                                  <div class="vb-match-ready">
+                                    <div style="display:flex;align-items:center;gap:11px;min-width:0;">
+                                      <div class="vb-avatar indigo">LW</div>
+                                      <div style="min-width:0;">
+                                        <div style="font-size:12.5px;font-weight:700;">German ↔ English • Lukas Weber</div>
+                                        <div style="font-size:10.5px;color:var(--vb-muted);margin-top:2px;">15:00 - 15:30 CET • Room #VB-09B93B</div>
+                                      </div>
+                                    </div>
+                                    <button id="vbBtnJoin" type="button" class="vb-btn primary" style="white-space:nowrap;flex-shrink:0;">Join Call →</button>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div class="vb-card" style="flex:1;">
+                                <div class="vb-section-row">
+                                  <h4 class="vb-card-title">Recent Call Recaps</h4>
+                                  <span style="font-size:10.5px;color:var(--vb-muted);">Saved in MongoDB</span>
+                                </div>
+                                <div class="vb-mini-recap">
+                                  <div>
+                                    <div style="font-size:12px;font-weight:700;">Spanish Duo with Elena R.</div>
+                                    <div style="font-size:10.5px;color:var(--vb-muted);margin-top:2px;">28m 14s • 6 AI cues • #VB-74A2C1</div>
+                                  </div>
+                                  <div style="display:flex;gap:6px;flex-shrink:0;">
+                                    <span class="vb-btn soft" style="padding:5px 10px;font-size:10.5px;">.CSV</span>
+                                    <span class="vb-btn primary" style="padding:5px 10px;font-size:10.5px;">.PDF</span>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- VIEW 2: LIVE VOICE ROOM -->
+                        <div id="vbViewRoom" class="vb-view">
+                          <div class="vb-card vb-room-head">
+                            <div>
+                              <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                                <span class="vb-pill green"><span class="vb-pulse-dot"></span>Live • Peer-to-Peer Audio</span>
+                                <span style="font-size:10.5px;font-family:monospace;color:var(--vb-muted);">#VB-09B93B</span>
+                              </div>
+                              <h4 style="font-family:'Plus Jakarta Sans',sans-serif;font-size:19px;font-weight:800;margin:0;">German — Tandem Exchange</h4>
+                            </div>
+                            <div style="text-align:center;">
+                              <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--vb-muted);margin-bottom:3px;">Call Timer</div>
+                              <div id="vbRoomTimer" class="vb-room-timer">14:02</div>
+                            </div>
+                          </div>
+
+                          <div class="vb-speakers-grid">
+                            <div class="vb-card vb-speaker-card">
+                              <div style="display:flex;align-items:center;justify-content:space-between;">
+                                <div style="display:flex;align-items:center;gap:10px;">
+                                  <div class="vb-avatar indigo lg">LW</div>
+                                  <div>
+                                    <div style="font-size:13.5px;font-weight:700;">Lukas Weber</div>
+                                    <div style="font-size:10.5px;color:var(--vb-muted);">Berlin (CET) • Native DE</div>
+                                  </div>
+                                </div>
+                                <span class="vb-pill green">Connected</span>
+                              </div>
+                              <div class="vb-wave-box">
+                                <span class="vb-wave-bar"></span><span class="vb-wave-bar"></span>
+                                <span class="vb-wave-bar"></span><span class="vb-wave-bar"></span>
+                                <span class="vb-wave-bar"></span><span class="vb-wave-bar"></span>
+                                <span class="vb-wave-bar"></span><span class="vb-wave-bar"></span>
+                              </div>
+                            </div>
+
+                            <div class="vb-card vb-speaker-card is-talking">
+                              <div style="display:flex;align-items:center;justify-content:space-between;">
+                                <div style="display:flex;align-items:center;gap:10px;">
+                                  <div class="vb-avatar lg">HM</div>
+                                  <div>
+                                    <div style="font-size:13.5px;font-weight:700;">Hanish Madasu <span style="color:var(--vb-blue);font-size:11px;">(You)</span></div>
+                                    <div style="font-size:10.5px;color:var(--vb-muted);">Mic Live • Echo Cancel On</div>
+                                  </div>
+                                </div>
+                                <span class="vb-pill green">Speaking</span>
+                              </div>
+                              <div class="vb-wave-box">
+                                <span class="vb-wave-bar green"></span><span class="vb-wave-bar green"></span>
+                                <span class="vb-wave-bar green"></span><span class="vb-wave-bar green"></span>
+                                <span class="vb-wave-bar green"></span><span class="vb-wave-bar green"></span>
+                                <span class="vb-wave-bar green"></span><span class="vb-wave-bar green"></span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <!-- Private AI Bridge Whisper Coach -->
+                          <div id="vbWhisperPanel" class="vb-card vb-whisper-panel">
+                            <div class="vb-whisper-head">
+                              <div style="display:flex;align-items:center;gap:8px;">
+                                <span class="vb-pill" style="background:var(--vb-blue);color:#fff;">AI BRIDGE</span>
+                                <span style="font-family:'Plus Jakarta Sans',sans-serif;font-size:13.5px;font-weight:700;">Private Whisper Coach</span>
+                              </div>
+                              <span id="vbWhisperState" style="font-size:10.5px;font-weight:600;color:var(--vb-muted);">Listening in German for 3s pauses...</span>
+                            </div>
+
+                            <div id="vbWhisperSlot" class="vb-whisper-slot">
+                              <div class="vb-whisper-idle">
+                                <span class="vb-pulse-dot" style="color:var(--vb-blue);"></span>
+                                <span>Only visible on your screen — partner never sees these hints.</span>
+                              </div>
+                              <div class="vb-whisper-card">
+                                <div style="min-width:0;">
+                                  <div style="display:flex;align-items:center;gap:7px;margin-bottom:4px;">
+                                    <span class="vb-pill">Phrase Hint</span>
+                                    <span class="vb-pill green">Private • Only You</span>
+                                  </div>
+                                  <div style="font-size:15px;font-weight:800;color:var(--vb-text);">"Ich habe meinen Zug verpasst."</div>
+                                  <div style="font-size:11px;color:var(--vb-muted);margin-top:2px;">Natural way to tell Lukas you missed your train.</div>
+                                </div>
+                                <button id="vbBtnGotIt" type="button" class="vb-btn soft" style="white-space:nowrap;flex-shrink:0;">Save Cue</button>
+                              </div>
+                            </div>
+                          </div>
+
+                          <!-- Controls Dock -->
+                          <div class="vb-card vb-dock">
+                            <button type="button" class="vb-btn soft">Mute Mic</button>
+                            <button type="button" class="vb-btn soft">Auto-Whisper: On</button>
+                            <button id="vbBtnEndCall" type="button" class="vb-btn danger">End Call</button>
+                          </div>
+                        </div>
+
+                        <!-- VIEW 3: POST-CALL RECAP -->
+                        <div id="vbViewRecap" class="vb-view">
+                          <div class="vb-card vb-recap-head">
+                            <div>
+                              <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;">
+                                <span class="vb-pill green">Session Completed</span>
+                                <span style="font-size:10.5px;color:var(--vb-muted);">14m 08s • #VB-09B93B</span>
+                              </div>
+                              <h4 style="font-family:'Plus Jakarta Sans',sans-serif;font-size:20px;font-weight:800;margin:0;">German — Tandem Exchange with Lukas Weber</h4>
+                            </div>
+                            <div style="display:flex;gap:8px;flex-shrink:0;">
+                              <button type="button" class="vb-btn soft">Download .CSV</button>
+                              <button id="vbBtnExportPdf" type="button" class="vb-btn primary">Download .PDF</button>
+                            </div>
+                          </div>
+
+                          <div class="vb-summary-box">
+                            <div class="vb-eyebrow-sm" style="margin-bottom:4px;">AI Coach Summary</div>
+                            You spoke confidently about weekend plans and recovered naturally using the pause cue. Review <strong>"Ich habe meinen Zug verpasst"</strong> and inverted word order after time expressions before your next call.
+                          </div>
+
+                          <div class="vb-recap-grid">
+                            <div class="vb-card" style="display:flex;flex-direction:column;gap:9px;">
+                              <div style="font-size:12.5px;font-weight:700;">Saved Private Whisper Cues (2)</div>
+                              <div class="vb-cue-row">
+                                <span class="vb-pill" style="width:fit-content;">Phrase Hint</span>
+                                <div style="font-size:12.5px;font-weight:800;margin-top:2px;">"Ich habe meinen Zug verpasst."</div>
+                                <div style="font-size:10.5px;color:var(--vb-muted);">Triggered on 3s pause while describing your commute.</div>
+                              </div>
+                              <div class="vb-cue-row">
+                                <span class="vb-pill" style="width:fit-content;">Grammar Fix</span>
+                                <div style="font-size:12.5px;font-weight:800;margin-top:2px;">"Gestern habe ich gelernt..."</div>
+                                <div style="font-size:10.5px;color:var(--vb-muted);">Verb stays in position 2 after time adverbs in German.</div>
+                              </div>
+                            </div>
+
+                            <div class="vb-card">
+                              <div style="font-size:12.5px;font-weight:700;margin-bottom:8px;">Transcript Snippet</div>
+                              <div class="vb-transcript-line"><strong>Lukas:</strong> Wie war dein Morgen heute?</div>
+                              <div class="vb-transcript-line"><strong>Hanish:</strong> Ich habe meinen Zug verpasst, aber kein Problem!</div>
+                              <div class="vb-transcript-line"><strong>Lukas:</strong> Oh nein, passiert mir auch oft.</div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Floating In-App Toast -->
+                      <div id="vbToast" class="vb-toast">
+                        <span style="color:#10b981;font-weight:800;">✓</span>
+                        <span id="vbToastText">Matched with Lukas Weber!</span>
+                      </div>
                     </div>
-                    <div class="p-3.5 rounded-xl bg-primary-container/10 border border-primary-container/30 text-xs text-on-surface font-medium">
-                      “Nach der Uni treffe ich mich oft mit Freunden auf einen Kaffee.”
+                  </div>
+
+                  <!-- Virtual Cursor (lives inside scaled stage for pixel-locked tips) -->
+                  <div id="vbCursor" class="vb-cursor" aria-hidden="true">
+                    <div class="vb-cursor-inner">
+                      <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                        <path d="M5 3.5L19.5 11.2L12.6 13.4L10.1 20.5L5 3.5Z" fill="#0f172a" stroke="#ffffff" stroke-width="1.7" stroke-linejoin="round"/>
+                      </svg>
                     </div>
                   </div>
                 </div>
 
-                <div class="bg-surface-container-lowest border border-primary-container/30 rounded-xl px-5 py-3.5 flex items-center justify-between gap-4 shadow-sm">
-                  <div class="flex items-center gap-2.5 text-xs">
-                    <span class="px-2 py-0.5 rounded bg-primary-container text-white font-bold uppercase text-[10px]">AI Whisper</span>
-                    <span class="text-on-surface font-medium">Suggested natural phrase: <strong class="text-primary">“sich auf einen Kaffee treffen”</strong></span>
-                  </div>
-                  <span class="text-[11px] font-mono text-on-surface-variant shrink-0">Talk split: 50% / 50%</span>
-                </div>
+                <div class="vb-cam-vignette"></div>
+              </div>
+            </div>
+
+            <!-- Chapter Pills + Play/Pause -->
+            <div class="vb-controls-bar">
+              <div class="vb-chapters" role="tablist" aria-label="Walkthrough steps">
+                <button type="button" class="vb-chapter-btn is-active" data-chapter="0">
+                  <span>1. Book &amp; Match</span>
+                  <span class="vb-chapter-progress"></span>
+                </button>
+                <button type="button" class="vb-chapter-btn" data-chapter="1">
+                  <span>2. Join Room</span>
+                  <span class="vb-chapter-progress"></span>
+                </button>
+                <button type="button" class="vb-chapter-btn" data-chapter="2">
+                  <span>3. AI Whisper</span>
+                  <span class="vb-chapter-progress"></span>
+                </button>
+                <button type="button" class="vb-chapter-btn" data-chapter="3">
+                  <span>4. End &amp; Recap</span>
+                  <span class="vb-chapter-progress"></span>
+                </button>
               </div>
 
-              <!-- STAGE 5 & 6: SESSION RECAP + PDF / CSV DOWNLOAD + PDF FLYING INTO FOLDER -->
-              <div id="wfScene5" class="demo-camera-canvas hidden w-full max-w-3xl space-y-5">
-                <div class="bg-surface-container-lowest border border-theme rounded-2xl p-6 sm:p-7 shadow-lg space-y-5 relative">
-                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-theme pb-4">
-                    <div>
-                      <span class="text-[11px] font-bold uppercase tracking-wider text-primary">Post-Call Recap • 30 Min Completed</span>
-                      <h3 class="font-display text-xl font-bold text-on-surface mt-0.5">Session Notes &amp; Vocabulary Export</h3>
-                    </div>
-
-                    <div class="flex items-center gap-2.5">
-                      <button onclick="window.setWorkflowStep(6)" id="wfPdfBtnMock" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold shadow-md flex items-center gap-1.5 cursor-pointer hover-btn">
-                        <span class="material-symbols-outlined text-[16px]">picture_as_pdf</span>
-                        <span>Download PDF</span>
-                      </button>
-                      <button onclick="window.downloadSessionCSV()" class="px-4 py-2 rounded-xl bg-surface-container-high border border-theme text-on-surface text-xs font-bold flex items-center gap-1.5 cursor-pointer hover-btn">
-                        <span class="material-symbols-outlined text-[16px]">table_view</span>
-                        <span>Download CSV</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <div class="p-3.5 rounded-xl bg-surface-container border border-theme">
-                      <span class="text-[10px] font-bold uppercase text-rose-500">Grammar Fix</span>
-                      <div class="mt-1 text-on-surface font-medium">“Gestern <span class="text-primary font-bold underline">habe ich</span> gelernt”</div>
-                    </div>
-                    <div class="p-3.5 rounded-xl bg-surface-container border border-theme">
-                      <span class="text-[10px] font-bold uppercase text-primary">Saved Idiom</span>
-                      <div class="mt-1 text-on-surface font-medium">“Feierabend machen” (after work)</div>
-                    </div>
-                  </div>
-
-                  <div id="wfFolderDropZone" class="hidden pt-3 border-t border-theme flex items-center justify-center gap-16 relative h-24">
-                    <div class="flex flex-col items-center text-on-surface-variant text-[11px]">
-                      <span class="material-symbols-outlined text-[24px] text-rose-500">description</span>
-                      <span>VoxBridge_Recap.pdf</span>
-                    </div>
-
-                    <div id="wfFlyingPdfIcon" class="animate-pdf-to-folder absolute z-20 flex flex-col items-center bg-rose-600 text-white px-3 py-2 rounded-xl shadow-xl border border-white/30">
-                      <span class="material-symbols-outlined text-[26px]">picture_as_pdf</span>
-                      <span class="text-[9px] font-extrabold tracking-wider">PDF</span>
-                    </div>
-
-                    <div id="wfTargetFolder" class="animate-folder-receive flex flex-col items-center px-5 py-2.5 rounded-2xl bg-surface-container border-2 border-theme shadow-sm">
-                      <span class="material-symbols-outlined text-[32px] text-amber-500">folder_open</span>
-                      <span class="text-[11px] font-bold text-on-surface">Downloads / Study</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
+              <button id="vbPlayToggle" type="button" class="vb-play-toggle" aria-label="Pause walkthrough">
+                <span id="vbPlayIcon">⏸</span>
+                <span id="vbPlayLabel">Pause</span>
+              </button>
             </div>
           </div>
         </div>
@@ -488,87 +644,13 @@
                     </div>
                   </button>
                 </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
     </div>
   </main>
-
-  <!-- MATCHER MODAL -->
-  <div class="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/60 backdrop-blur-sm hidden" id="matcherModal">
-    <div class="bg-surface-container w-full max-w-2xl rounded-2xl p-6 md:p-8 shadow-2xl relative flex flex-col max-h-[90vh] overflow-y-auto border border-theme">
-      <button class="absolute top-4 right-4 p-2 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface cursor-pointer" onclick="window.closeMatcherModal()">
-        <span class="material-symbols-outlined text-[20px]">close</span>
-      </button>
-      <div class="mb-5">
-        <span class="text-primary text-xs uppercase font-bold tracking-wider">Free Slot &amp; Language Setup</span>
-        <h3 class="font-display text-2xl text-on-surface font-bold mt-1">Find a Speaking Partner</h3>
-      </div>
-
-      <form class="space-y-4" onsubmit="window.handleMatcherSubmit(event, 'modal')">
-        <input type="hidden" id="modalModeInput" value="exchange" />
-        <div class="grid grid-cols-2 gap-2">
-          <button class="py-2.5 px-3 rounded-xl text-xs font-semibold bg-primary-container text-white flex items-center justify-center gap-1.5 cursor-pointer" id="modalBtnExchange" onclick="window.selectModalType('exchange', 'modal')" type="button">Native ↔ Learner</button>
-          <button class="py-2.5 px-3 rounded-xl text-xs font-semibold bg-surface-container-high text-on-surface-variant flex items-center justify-center gap-1.5 cursor-pointer" id="modalBtnPeer" onclick="window.selectModalType('peer', 'modal')" type="button">Same Language</button>
-        </div>
-
-        <div id="modalDualLangGroup" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs text-on-surface-variant mb-1">Language I Know:</label>
-            <select id="modalKnownLang" class="w-full bg-surface-container-low text-on-surface text-xs rounded-xl p-3 border border-theme">
-              <option value="English">English</option>
-              <option value="German (Deutsch)">German (Deutsch)</option>
-              <option value="Spanish (Español)">Spanish (Español)</option>
-              <option value="French (Français)">French (Français)</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs text-on-surface-variant mb-1">Language I Want to Speak:</label>
-            <select id="modalTargetLang" class="w-full bg-surface-container-low text-on-surface text-xs rounded-xl p-3 border border-theme">
-              <option value="German (Deutsch)">German (Deutsch)</option>
-              <option value="Spanish (Español)">Spanish (Español)</option>
-              <option value="English">English</option>
-              <option value="French (Français)">French (Français)</option>
-            </select>
-          </div>
-        </div>
-
-        <div id="modalSingleLangGroup" class="hidden">
-          <label class="block text-xs text-on-surface-variant mb-1">Shared Language to Practice Together:</label>
-          <select id="modalSingleLang" class="w-full bg-surface-container-low text-on-surface text-xs rounded-xl p-3 border border-theme">
-            <option value="German (Deutsch)">German (Deutsch)</option>
-            <option value="Spanish (Español)">Spanish (Español)</option>
-            <option value="English">English</option>
-            <option value="French (Français)">French (Français)</option>
-            <option value="Japanese (日本語)">Japanese (日本語)</option>
-          </select>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs text-on-surface-variant mb-1">Your Time Zone:</label>
-            <select id="modalTimezone" class="w-full bg-surface-container-low text-on-surface text-xs rounded-xl p-3 border border-theme">
-              <option value="Europe/Berlin (CET)">Europe/Berlin (CET)</option>
-              <option value="America/New_York (EST)">America/New_York (EST)</option>
-              <option value="Asia/Tokyo (JST)">Asia/Tokyo (JST)</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs text-on-surface-variant mb-1">Free Time Slot:</label>
-            <select id="modalSlot" class="w-full bg-surface-container-low text-on-surface text-xs rounded-xl p-3 border border-theme">
-              <option value="15:00 - 15:30">15:00 - 15:30</option>
-              <option value="17:30 - 18:00">17:30 - 18:00</option>
-              <option value="20:00 - 20:30">20:00 - 20:30</option>
-            </select>
-          </div>
-        </div>
-
-        <button class="w-full py-3.5 rounded-xl bg-primary-container hover:bg-secondary-container text-white font-semibold text-sm shadow-md cursor-pointer hover-btn" type="submit">
-          Book Mock Session &amp; Join Room →
-        </button>
-      </form>
-    </div>
-  </div>
 
   <!-- Global Footer -->
   <footer class="w-full border-t border-theme py-12" style="background-color: var(--bg-footer);">
@@ -588,5 +670,6 @@
   <script src="js/api.js"></script>
   <script src="js/auth.js"></script>
   <script src="app.js"></script>
+  <script src="js/demo-stage.js"></script>
 </body>
 </html>

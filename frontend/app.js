@@ -60,11 +60,82 @@
     applyThemeUI(nextTheme);
   };
 
-  // Apply saved theme immediately to avoid a flash of the wrong theme
+  // Apply saved theme immediately
   applyThemeUI(getSavedTheme());
 
   // =========================================================
-  // MATCHER MODE TOGGLE (Native <-> Learner vs Same Language)
+  // SCROLL REVEAL OBSERVER
+  // =========================================================
+  function initScrollReveals() {
+    const elements = Array.from(document.querySelectorAll(".reveal-on-scroll"));
+    if (!elements.length) return;
+
+    if (!document.getElementById("vbRevealFallbackStyle")) {
+      const style = document.createElement("style");
+      style.id = "vbRevealFallbackStyle";
+      style.textContent = `
+        .reveal-on-scroll.vb-revealed {
+          opacity: 1;
+          transform: translate3d(0, 0, 0);
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    const revealElement = (el) => {
+      if (el.dataset.vbRevealed === "true") return;
+      el.dataset.vbRevealed = "true";
+      el.classList.add(
+        "is-visible",
+        "visible",
+        "revealed",
+        "active",
+        "vb-revealed"
+      );
+      setTimeout(() => {
+        el.classList.remove(
+          "reveal-on-scroll",
+          "reveal-delay-1",
+          "reveal-delay-2"
+        );
+      }, 1200);
+    };
+
+    const prefersReduced =
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReduced || typeof IntersectionObserver !== "function") {
+      elements.forEach(revealElement);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            revealElement(entry.target);
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.05, rootMargin: "0px 0px -20px 0px" }
+    );
+
+    requestAnimationFrame(() => {
+      elements.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight * 1.05 && rect.bottom >= 0) {
+          revealElement(el);
+        } else {
+          observer.observe(el);
+        }
+      });
+    });
+  }
+
+  // =========================================================
+  // MATCHER MODE TOGGLE (used on dashboard.html)
   // =========================================================
   window.selectModalType = function (mode, prefix) {
     const safeMode = mode === "peer" ? "peer" : "exchange";
@@ -92,6 +163,187 @@
       dualGroup.classList.toggle("hidden", safeMode === "peer");
       singleGroup.classList.toggle("hidden", safeMode !== "peer");
     }
+  };
+
+  // =========================================================
+  // GET STARTED NAVIGATION (No legacy mock modal)
+  // =========================================================
+  window.handleGetStarted = function () {
+    window.location.href = "dashboard.html";
+  };
+
+  // Guarded fallback (never overrides js/matcher.js on dashboard.html)
+  if (typeof window.handleMatcherSubmit !== "function") {
+    window.handleMatcherSubmit = function (event) {
+      if (event && typeof event.preventDefault === "function") {
+        event.preventDefault();
+      }
+      window.location.href = "dashboard.html";
+    };
+  }
+
+  // =========================================================
+  // INTERACTIVE TIME ZONE CALCULATOR (index.html)
+  // =========================================================
+  const TZ_CITIES = {
+    "Europe/Berlin": {
+      label: "Berlin",
+      abbr: "CET",
+      offset: 1,
+      cardId: "tzCardBerlin",
+      timeId: "convertedBerlinTime",
+      mapTimeId: "mapTimeBerlin",
+      pinDotId: "pinDotBerlin",
+      pinRadarId: "pinRadarBerlin",
+      pinBadgeId: "pinBadgeBerlin",
+    },
+    "America/New_York": {
+      label: "New York",
+      abbr: "EST",
+      offset: -5,
+      cardId: "tzCardNyc",
+      timeId: "convertedNycTime",
+      mapTimeId: "mapTimeNyc",
+      pinDotId: "pinDotNyc",
+      pinRadarId: "pinRadarNyc",
+      pinBadgeId: "pinBadgeNyc",
+    },
+    "America/Sao_Paulo": {
+      label: "São Paulo",
+      abbr: "BRT",
+      offset: -3,
+      cardId: "tzCardSaoPaulo",
+      timeId: "convertedSaoPauloTime",
+      mapTimeId: "mapTimeSp",
+      pinDotId: "pinDotSp",
+      pinRadarId: "pinRadarSp",
+      pinBadgeId: null,
+    },
+    "Asia/Tokyo": {
+      label: "Tokyo",
+      abbr: "JST",
+      offset: 9,
+      cardId: "tzCardTokyo",
+      timeId: "convertedTokyoTime",
+      mapTimeId: "mapTimeTokyo",
+      pinDotId: "pinDotTokyo",
+      pinRadarId: "pinRadarTokyo",
+      pinBadgeId: "pinBadgeTokyo",
+    },
+  };
+
+  let currentBaseTz = "Europe/Berlin";
+
+  function normalizeHour(hour) {
+    return ((Math.round(hour) % 24) + 24) % 24;
+  }
+
+  function formatHour12(hour) {
+    const h = normalizeHour(hour);
+    const suffix = h >= 12 ? "PM" : "AM";
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    return `${String(h12).padStart(2, "0")}:00 ${suffix}`;
+  }
+
+  function formatHour24(hour) {
+    return `${String(normalizeHour(hour)).padStart(2, "0")}:00`;
+  }
+
+  window.updateTimeCalculator = function (rawHour) {
+    const slider = document.getElementById("timeSlider");
+    const baseHour = Number.isFinite(Number(rawHour))
+      ? Number(rawHour)
+      : slider
+      ? Number(slider.value)
+      : 15;
+    const base = TZ_CITIES[currentBaseTz] || TZ_CITIES["Europe/Berlin"];
+
+    const displayEl = document.getElementById("displaySelectedTime");
+    if (displayEl) {
+      displayEl.textContent = `${formatHour24(baseHour)} (${formatHour12(baseHour)} ${base.abbr})`;
+    }
+
+    const utcHour = baseHour - base.offset;
+    let awakeCount = 0;
+
+    Object.values(TZ_CITIES).forEach((city) => {
+      const localHour = normalizeHour(utcHour + city.offset);
+      const formatted = formatHour12(localHour);
+      if (localHour >= 8 && localHour <= 22) awakeCount++;
+
+      const listEl = document.getElementById(city.timeId);
+      if (listEl) listEl.textContent = formatted;
+
+      const mapEl = document.getElementById(city.mapTimeId);
+      if (mapEl) mapEl.textContent = formatted;
+    });
+
+    const badge = document.getElementById("convenienceScoreBadge");
+    const count = document.getElementById("activeDuoCount");
+    if (badge && count) {
+      if (awakeCount >= 4) {
+        badge.textContent = "Peak Overlap";
+        count.textContent = "64 Speakers";
+      } else if (awakeCount === 3) {
+        badge.textContent = "Good Overlap";
+        count.textContent = "48 Speakers";
+      } else if (awakeCount === 2) {
+        badge.textContent = "Fair Overlap";
+        count.textContent = "29 Speakers";
+      } else {
+        badge.textContent = "Quiet Hours";
+        count.textContent = "14 Speakers";
+      }
+    }
+  };
+
+  window.setTimezoneBase = function (tzKey) {
+    if (!TZ_CITIES[tzKey]) return;
+    currentBaseTz = tzKey;
+
+    Object.entries(TZ_CITIES).forEach(([key, city]) => {
+      const isBase = key === tzKey;
+
+      const card = document.getElementById(city.cardId);
+      const timeSpan = document.getElementById(city.timeId);
+      if (card) {
+        card.className = isBase
+          ? "flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-primary-container/10 border border-primary-container/40 text-xs transition-all"
+          : "flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-theme text-xs transition-all";
+      }
+      if (timeSpan) {
+        timeSpan.className = isBase
+          ? "font-display font-bold text-primary"
+          : "font-display font-bold text-on-surface";
+      }
+
+      const dot = document.getElementById(city.pinDotId);
+      const radar = document.getElementById(city.pinRadarId);
+      if (dot) {
+        dot.className = isBase
+          ? "relative block w-4 h-4 rounded-full bg-blue-600 border-2 border-white shadow-lg"
+          : "relative block w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white shadow-md";
+      }
+      if (radar) {
+        radar.className = isBase
+          ? "map-pin-radar absolute inset-0 rounded-full bg-blue-500/60"
+          : "map-pin-radar absolute inset-0 rounded-full bg-emerald-500/50";
+      }
+
+      if (city.pinBadgeId) {
+        const pinBadge = document.getElementById(city.pinBadgeId);
+        if (pinBadge) {
+          pinBadge.className = isBase
+            ? "absolute top-full left-1/2 -translate-x-1/2 mt-1.5 px-2.5 py-1 rounded-lg bg-primary-container text-white shadow-md text-center whitespace-nowrap"
+            : "absolute top-full left-1/2 -translate-x-1/2 mt-1.5 px-2.5 py-1 rounded-lg bg-surface-container/95 backdrop-blur-md border border-theme shadow-md text-center whitespace-nowrap";
+          pinBadge.innerHTML = isBase
+            ? `<div class="text-[10px] font-bold leading-tight">${city.label} (You)</div><div id="${city.mapTimeId}" class="text-[10px] font-mono font-bold leading-tight"></div>`
+            : `<div class="text-[10px] font-bold text-on-surface leading-tight">${city.label}</div><div id="${city.mapTimeId}" class="text-[10px] font-mono font-bold text-emerald-500 leading-tight"></div>`;
+        }
+      }
+    });
+
+    window.updateTimeCalculator();
   };
 
   // =========================================================
@@ -125,9 +377,16 @@
     }, 3200);
   };
 
-  // Re-sync icons and logos once the DOM is ready
+  // =========================================================
+  // DOM INITIALIZATION
+  // =========================================================
   document.addEventListener("DOMContentLoaded", () => {
     applyThemeUI(getSavedTheme());
+    initScrollReveals();
+
+    if (document.getElementById("timeSlider")) {
+      window.setTimezoneBase(currentBaseTz);
+    }
 
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
