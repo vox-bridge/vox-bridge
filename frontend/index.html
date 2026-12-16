@@ -50,44 +50,27 @@
 <body class="bg-surface font-sans text-on-surface antialiased selection:bg-primary-container selection:text-white min-h-screen flex flex-col justify-between">
 
   <!-- Studio Glass Header -->
+    <!-- Minimal Public Header (Logo + Theme Toggle + Get Started) -->
   <header class="fixed top-0 left-0 right-0 z-50 backdrop-blur-xl border-b border-theme" style="background-color: var(--bg-header);">
     <div class="h-20 w-full max-w-7xl mx-auto px-6 lg:px-8 flex items-center justify-between">
       <a class="flex items-center gap-3 group" href="index.html">
         <img alt="VoxBridge Logo" data-brand-logo class="h-11 w-13 transition-transform duration-300 group-hover:scale-105" src="assets/logo-light.png" />
         <div class="flex items-center gap-2">
           <span class="font-display text-xl text-on-surface font-extrabold tracking-tight">VoxBridge</span>
-          <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-primary-container/12 text-primary border border-primary-container/25">Beta</span>
+          <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-primary-container/15 text-primary border border-primary-container/25">Beta</span>
         </div>
       </a>
-
-      <nav class="hidden md:flex items-center gap-1 bg-surface-container-low/80 p-1.5 rounded-full border border-theme text-sm font-medium">
-        <a aria-current="page" class="px-4 py-1.5 rounded-full bg-surface-container text-on-surface font-semibold shadow-sm flex items-center gap-1.5" href="index.html">
-          <span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>Home
-        </a>
-        <a class="px-4 py-1.5 rounded-full text-on-surface-variant hover:text-on-surface transition-colors" href="dashboard.html">Dashboard</a>
-        <a class="px-4 py-1.5 rounded-full text-on-surface-variant hover:text-on-surface transition-colors" href="account.html">Account</a>
-      </nav>
 
       <div class="flex items-center gap-2.5">
         <button class="p-2.5 rounded-xl bg-surface-container-low border border-theme text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer flex items-center justify-center hover-btn" onclick="window.toggleTheme()" title="Switch Light / Dark Mode">
           <span class="material-symbols-outlined text-[19px]" id="themeToggleIcon">dark_mode</span>
         </button>
 
-        <button id="mobileMenuToggle" class="md:hidden p-2.5 rounded-xl bg-surface-container-low border border-theme text-on-surface" onclick="document.getElementById('mobileNavMenu').classList.toggle('hidden')">
-          <span class="material-symbols-outlined text-[20px]">menu</span>
-        </button>
-
-        <button class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary-container hover:bg-secondary-container text-white font-semibold text-sm shadow-md shadow-blue-600/20 cursor-pointer hover-btn" onclick="window.openMatcherModal()">
+        <button class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary-container hover:bg-secondary-container text-white font-semibold text-sm shadow-md shadow-blue-600/20 cursor-pointer hover-btn" onclick="window.handleGetStarted()">
           <span>Get Started</span>
           <span class="material-symbols-outlined text-[17px]">arrow_forward</span>
         </button>
       </div>
-    </div>
-
-    <div id="mobileNavMenu" class="hidden md:hidden bg-surface border-b border-theme px-6 py-4 flex flex-col gap-3">
-      <a class="text-sm text-on-surface font-semibold" href="index.html">Home</a>
-      <a class="text-sm text-on-surface-variant" href="dashboard.html">Dashboard</a>
-      <a class="text-sm text-on-surface-variant" href="account.html">Account</a>
     </div>
   </header>
 
@@ -112,7 +95,7 @@
           </p>
 
           <div class="mt-8 flex flex-col sm:flex-row items-center gap-3.5 z-20">
-            <button class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-primary-container hover:bg-secondary-container text-white font-semibold text-sm shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 group cursor-pointer hover-btn" onclick="window.openMatcherModal()">
+            <button class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-primary-container hover:bg-secondary-container text-white font-semibold text-sm shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 group cursor-pointer hover-btn" onclick="window.handleGetStarted()">
               <span>Book Mock Session</span>
               <span class="material-symbols-outlined text-[18px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
             </button>
@@ -604,7 +587,6 @@
 
   <script src="js/api.js"></script>
   <script src="js/auth.js"></script>
-  <script src="js/matcher.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -51,7 +51,7 @@
         <img alt="VoxBridge Logo" data-brand-logo class="h-11 w-13 transition-transform duration-300 group-hover:scale-105" src="assets/logo-light.png" />
         <div class="flex items-center gap-2">
           <span class="font-display text-xl text-on-surface font-extrabold tracking-tight">VoxBridge</span>
-          <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-primary-container/12 text-primary border border-primary-container/25">Beta</span>
+          <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-primary-container/15 text-primary border border-primary-container/25">Beta</span>
         </div>
       </a>
 
@@ -66,6 +66,11 @@
       <div class="flex items-center gap-2.5">
         <button class="p-2.5 rounded-xl bg-surface-container-low border border-theme text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer flex items-center justify-center hover-btn" onclick="window.toggleTheme()" title="Switch Light / Dark Mode">
           <span class="material-symbols-outlined text-[19px]" id="themeToggleIcon">dark_mode</span>
+        </button>
+
+        <button onclick="window.logoutUser()" class="hidden sm:inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-surface-container-low border border-theme hover:border-red-500/40 hover:text-red-500 text-on-surface-variant font-semibold text-xs transition-colors cursor-pointer hover-btn" title="Log out">
+          <span class="material-symbols-outlined text-[17px]">logout</span>
+          <span>Log Out</span>
         </button>
 
         <button id="mobileMenuToggle" class="md:hidden p-2.5 rounded-xl bg-surface-container-low border border-theme text-on-surface" onclick="document.getElementById('mobileNavMenu').classList.toggle('hidden')">
@@ -83,11 +88,12 @@
       <a class="text-sm text-on-surface-variant" href="index.html">Home</a>
       <a class="text-sm text-on-surface-variant" href="dashboard.html">Dashboard</a>
       <a class="text-sm text-on-surface font-semibold" href="account.html">Account</a>
+      <button onclick="window.logoutUser()" class="text-left text-sm text-red-500 font-semibold pt-1 cursor-pointer">Log Out</button>
     </div>
   </header>
 
   <main class="w-full pt-20 bg-surface flex-1 studio-grid-bg relative overflow-x-hidden">
-    <div class="absolute -top-24 left-1/2 -translate-x-1/2 w-[680px] h-[280px] bg-primary-container/12 blur-[130px] rounded-full pointer-events-none"></div>
+    <div class="absolute -top-24 left-1/2 -translate-x-1/2 w-[680px] h-[280px] bg-primary-container/15 blur-[130px] rounded-full pointer-events-none"></div>
 
     <div class="w-full pt-10 pb-20 px-6 lg:px-8 max-w-4xl mx-auto space-y-8 relative">
       <div>
@@ -99,23 +105,23 @@
       <!-- Profile Card -->
       <div class="bg-surface-container border border-theme rounded-2xl p-6 sm:p-8 studio-window space-y-6">
         <div class="flex items-center gap-4 pb-6 border-b border-theme">
-          <div class="w-14 h-14 rounded-2xl bg-primary-container/15 border border-primary-container/30 text-primary font-display font-extrabold text-xl flex items-center justify-center">
-            HM
+          <div data-user-initials class="w-14 h-14 rounded-2xl bg-primary-container/15 border border-primary-container/30 text-primary font-display font-extrabold text-xl flex items-center justify-center">
+            --
           </div>
           <div>
-            <h2 class="font-display text-xl font-bold text-on-surface">Hanish Chandra Madasu</h2>
-            <p class="text-xs text-on-surface-variant mt-0.5">TU Dortmund • Member since 2026</p>
+            <h2 data-user-name class="font-display text-xl font-bold text-on-surface">Loading...</h2>
+            <p data-user-email class="text-xs text-on-surface-variant mt-0.5"></p>
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <div>
-            <label class="block text-xs font-medium text-on-surface-variant mb-1.5">Full Name</label>
-            <input type="text" value="Hanish Chandra Madasu" class="w-full bg-surface-container-low text-on-surface text-sm rounded-xl p-3 border border-theme focus:border-primary-container" />
+            <label for="accountFullName" class="block text-xs font-medium text-on-surface-variant mb-1.5">Full Name</label>
+            <input id="accountFullName" type="text" value="" class="w-full bg-surface-container-low text-on-surface text-sm rounded-xl p-3 border border-theme focus:border-primary-container" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-on-surface-variant mb-1.5">Primary Time Zone</label>
-            <select class="w-full bg-surface-container-low text-on-surface text-sm rounded-xl p-3 border border-theme">
+            <label for="accountTimezone" class="block text-xs font-medium text-on-surface-variant mb-1.5">Primary Time Zone</label>
+            <select id="accountTimezone" class="w-full bg-surface-container-low text-on-surface text-sm rounded-xl p-3 border border-theme">
               <option value="Europe/Berlin (CET)">Europe/Berlin (CET)</option>
               <option value="America/New_York (EST)">America/New_York (EST)</option>
               <option value="Asia/Tokyo (JST)">Asia/Tokyo (JST)</option>
