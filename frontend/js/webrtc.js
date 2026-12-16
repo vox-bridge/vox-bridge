@@ -14,6 +14,7 @@
   let sessionId = null;
   let sessionData = null;
   let partnerInfo = null;
+  let userProfile = null;
   let isMuted = false;
   let callEnded = false;
 
@@ -24,12 +25,46 @@
   let remoteAnalyser = null;
   let waveformRafId = null;
 
+  // Private AI Bridge state (never emitted over Socket.io)
+  let autoWhisperEnabled = true;
+  let autoRecapEnabled = true;
+  let whisperInFlight = false;
+  let lastAutoWhisperAt = 0;
+  let recognition = null;
+  let speechRestartBlocked = false;
+  let pauseTimer = null;
+  let latestUtterance = "";
+  let lastCueUtterance = "";
+
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   function getInitials(name = "") {
     const parts = name.trim().split(/\s+/).filter(Boolean);
     if (parts.length >= 2) {
       return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
     }
     return (name.slice(0, 2) || "--").toUpperCase();
+  }
+
+  function getTargetLanguage() {
+    if (sessionData?.mode === "peer") return sessionData.targetLanguage;
+    return userProfile?.targetLanguage || sessionData?.targetLanguage || "German (Deutsch)";
+  }
+
+  function mapSpeechLang(language = "") {
+    const lower = String(language).toLowerCase();
+    if (lower.includes("german")) return "de-DE";
+    if (lower.includes("spanish")) return "es-ES";
+    if (lower.includes("french")) return "fr-FR";
+    if (lower.includes("japanese")) return "ja-JP";
+    return "en-US";
   }
 
   function showBanner(text, type = "warn", buttonLabel = null, onClick = null) {
@@ -102,6 +137,218 @@
       : "px-3 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-[11px] font-semibold";
   }
 
+  function updateWhisperToggleUI() {
+    const btn = document.getElementById("toggleAutoWhisperBtn");
+    const icon = document.getElementById("toggleAutoWhisperIcon");
+    const label = document.getElementById("toggleAutoWhisperLabel");
+    const status = document.getElementById("whisperStatusText");
+
+    if (btn && icon && label) {
+      if (autoWhisperEnabled) {
+        btn.className =
+          "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary-container/12 border border-primary-container/30 text-primary text-xs font-semibold cursor-pointer hover-btn shrink-0";
+        icon.textContent = "hearing";
+        label.textContent = "Auto-Whisper: On";
+      } else {
+        btn.className =
+          "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-low border border-theme text-on-surface-variant text-xs font-semibold cursor-pointer hover-btn shrink-0";
+        icon.textContent = "hearing_disabled";
+        label.textContent = "Auto-Whisper: Off";
+      }
+    }
+
+    if (status) {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!autoWhisperEnabled) {
+        status.textContent = "Private only — auto-pause detection off (manual hints still available).";
+      } else if (!SpeechRec) {
+        status.textContent = "Private only — this browser lacks Web Speech API; use Get Hint manually.";
+      } else if (speechRestartBlocked) {
+        status.textContent = "Private only — speech recognition paused by browser; use Get Hint manually.";
+      } else if (isMuted) {
+        status.textContent = "Private only — paused while your mic is muted.";
+      } else {
+        status.textContent = `Private only — listening in ${getTargetLanguage()} for 3s pauses.`;
+      }
+    }
+  }
+
+  function renderWhisperCue(cue, source = "cloudflare") {
+    const list = document.getElementById("whisperCueList");
+    if (!list || !cue) return;
+    const empty = document.getElementById("whisperEmptyState");
+    if (empty) empty.remove();
+
+    const sourceLabel =
+      source === "cloudflare"
+        ? "Cloudflare AI"
+        : source === "groq"
+        ? "Groq AI"
+        : "Built-in Hint";
+
+    const card = document.createElement("div");
+    card.className =
+      "rounded-xl bg-surface-container-low border border-primary-container/25 px-4 py-3 space-y-1 animate-toast-in";
+    card.innerHTML = `
+      <div class="flex items-center justify-between gap-2">
+        <span class="px-2 py-0.5 rounded-full bg-primary-container/15 text-primary text-[10px] font-bold uppercase">${escapeHtml(
+          cue.category || "Phrase Hint"
+        )}</span>
+        <span class="text-[10px] font-mono text-on-surface-variant">${escapeHtml(sourceLabel)}</span>
+      </div>
+      <div class="text-sm font-bold text-on-surface">${escapeHtml(cue.improved || "")}</div>
+      ${
+        cue.notes
+          ? `<div class="text-xs text-on-surface-variant">${escapeHtml(cue.notes)}</div>`
+          : ""
+      }
+    `;
+    list.prepend(card);
+  }
+
+  async function saveTranscriptSnippet(text) {
+    const clean = String(text || "").trim();
+    if (!clean || !sessionId || callEnded) return;
+    try {
+      await window.apiFetch(`/sessions/${sessionId}/transcript`, {
+        method: "POST",
+        body: JSON.stringify({ text: clean }),
+      });
+    } catch {
+      // Non-blocking: never interrupt the live call
+    }
+  }
+
+  async function requestWhisper({ utterance = "", mode = "pause" } = {}) {
+    if (!sessionId || callEnded || whisperInFlight) return;
+    whisperInFlight = true;
+
+    const btn = document.getElementById("manualWhisperBtn");
+    const status = document.getElementById("whisperStatusText");
+    if (mode === "manual" && btn) {
+      btn.disabled = true;
+      btn.textContent = "Thinking...";
+    }
+    if (status) {
+      status.textContent = "Private AI Bridge is preparing a hint...";
+    }
+
+    try {
+      const data = await window.apiFetch("/ai/whisper", {
+        method: "POST",
+        body: JSON.stringify({
+          sessionId,
+          utterance,
+          mode,
+          targetLanguage: getTargetLanguage(),
+        }),
+      });
+      if (data?.cue) {
+        renderWhisperCue(data.cue, data.source);
+      }
+    } catch (err) {
+      if (mode === "manual") {
+        showBanner(err.message || "Could not fetch AI whisper hint.", "error");
+      }
+    } finally {
+      whisperInFlight = false;
+      if (mode === "manual" && btn) {
+        btn.disabled = false;
+        btn.innerHTML = `<span class="material-symbols-outlined text-[16px]">auto_awesome</span><span>Get Hint</span>`;
+      }
+      updateWhisperToggleUI();
+    }
+  }
+
+  function clearPauseTimer() {
+    if (pauseTimer) {
+      clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+  }
+
+  function schedulePauseWhisper() {
+    clearPauseTimer();
+    if (!autoWhisperEnabled || isMuted || callEnded || !latestUtterance.trim()) return;
+
+    pauseTimer = setTimeout(() => {
+      if (callEnded || isMuted || !autoWhisperEnabled || whisperInFlight) return;
+      const phrase = latestUtterance.trim();
+      if (!phrase || phrase === lastCueUtterance) return;
+      if (Date.now() - lastAutoWhisperAt < 12000) return;
+
+      lastAutoWhisperAt = Date.now();
+      lastCueUtterance = phrase;
+      requestWhisper({ utterance: phrase, mode: "pause" });
+    }, 3000);
+  }
+
+  function stopSpeechRecognition() {
+    clearPauseTimer();
+    if (recognition) {
+      try {
+        recognition.onend = null;
+        recognition.stop();
+      } catch {
+        // ignore stop race
+      }
+      recognition = null;
+    }
+  }
+
+  function startSpeechRecognition() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec || !autoWhisperEnabled || isMuted || callEnded || !localStream || speechRestartBlocked) {
+      updateWhisperToggleUI();
+      return;
+    }
+
+    stopSpeechRecognition();
+    try {
+      const rec = new SpeechRec();
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.lang = mapSpeechLang(getTargetLanguage());
+
+      rec.onresult = (event) => {
+        let interim = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0]?.transcript || "";
+          if (event.results[i].isFinal) {
+            latestUtterance = transcript.trim();
+            saveTranscriptSnippet(latestUtterance);
+          } else {
+            interim += transcript;
+          }
+        }
+        if (interim.trim()) {
+          latestUtterance = interim.trim();
+        }
+        schedulePauseWhisper();
+      };
+
+      rec.onerror = (event) => {
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+          speechRestartBlocked = true;
+          stopSpeechRecognition();
+        }
+        updateWhisperToggleUI();
+      };
+
+      rec.onend = () => {
+        if (!callEnded && !isMuted && autoWhisperEnabled && localStream && !speechRestartBlocked) {
+          setTimeout(() => startSpeechRecognition(), 400);
+        }
+      };
+
+      rec.start();
+      recognition = rec;
+    } catch {
+      speechRestartBlocked = true;
+    }
+    updateWhisperToggleUI();
+  }
+
   function updateLocalMicUI() {
     const badge = document.getElementById("roomUserBadge");
     const status = document.getElementById("roomLocalMicStatus");
@@ -119,6 +366,7 @@
       if (status) status.textContent = "Microphone unavailable";
       if (muteBtn) muteBtn.classList.add("hidden");
       if (retryBtn) retryBtn.classList.remove("hidden");
+      updateWhisperToggleUI();
       return;
     }
 
@@ -152,6 +400,7 @@
           "inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-surface-container-low border border-theme hover:bg-surface-container-high text-on-surface text-sm font-semibold cursor-pointer hover-btn transition-all";
       }
     }
+    updateWhisperToggleUI();
   }
 
   function startCallTimer() {
@@ -172,7 +421,6 @@
     }
   }
 
-  // Load Socket.io client script matching backend version & exact tab hostname
   function loadSocketIoClient() {
     return new Promise((resolve, reject) => {
       if (typeof window.io === "function") return resolve();
@@ -185,7 +433,6 @@
     });
   }
 
-  // Web Audio waveform visualizer
   function ensureAudioContext() {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return null;
@@ -296,6 +543,7 @@
       localAnalyser = createAnalyser(stream);
       hideBanner();
       updateLocalMicUI();
+      startSpeechRecognition();
       return true;
     } catch (err) {
       localStream = null;
@@ -331,7 +579,6 @@
     if (localStream) {
       localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
     } else if (isOfferer) {
-      // Allows listen-only offerer to still receive partner audio cleanly
       pc.addTransceiver("audio", { direction: "recvonly" });
     }
 
@@ -426,19 +673,25 @@
       partnerInitEl.textContent = getInitials(partnerInfo?.name || "MP");
     }
 
-    // Store active booking so CSV/PDF exports in app.js use real session info
-    localStorage.setItem(
-      "voxbridge-active-booking",
-      JSON.stringify({
-        id: session.roomCode,
-        mode: modeLabel,
-        targetLang: session.targetLanguage,
-        partnerName: partnerInfo ? partnerInfo.name : "Matched Partner",
-        partnerCity: partnerInfo?.timezone || "UTC",
-        slot: session.slotLabel,
-        tz: window.currentUser.timezone || "UTC",
-      })
-    );
+    // Re-display any private cues already saved in this session after a refresh
+    (session.aiCues || [])
+      .filter((c) => !c.user || String(c.user) === myId)
+      .forEach((c) => renderWhisperCue(c, "saved"));
+  }
+
+  async function loadUserPreferences() {
+    try {
+      const { user } = await window.apiFetch("/profile");
+      if (user) {
+        userProfile = user;
+        autoWhisperEnabled = user.whisperEnabled !== false;
+        autoRecapEnabled = user.autoRecapEnabled !== false;
+      }
+    } catch {
+      autoWhisperEnabled = true;
+      autoRecapEnabled = true;
+    }
+    updateWhisperToggleUI();
   }
 
   function connectSignaling() {
@@ -470,7 +723,6 @@
       }
     });
 
-    // Existing peer initiates the WebRTC offer when the 2nd peer arrives
     socket.on("peer-joined", async ({ name }) => {
       try {
         setConnectionStatus("connecting", `${name || "Partner"} joined — connecting...`);
@@ -550,10 +802,11 @@
     });
   }
 
-  function finalizeCallUI(reasonText) {
+  async function finalizeCallUI(reasonText) {
     if (callEnded) return;
     callEnded = true;
     stopCallTimer();
+    stopSpeechRecognition();
     closePeerConnection();
     stopWaveformLoop();
 
@@ -569,13 +822,39 @@
     const liveStage = document.getElementById("roomLiveStage");
     const summaryView = document.getElementById("roomSummaryView");
     const summaryMeta = document.getElementById("summaryMetaText");
+    const summaryAiText = document.getElementById("summaryAiText");
+
     if (liveStage) liveStage.classList.add("hidden");
     if (summaryView) summaryView.classList.remove("hidden");
+
+    const mins = Math.floor(callSeconds / 60);
+    const secs = callSeconds % 60;
+    const dur = `${mins}m ${secs}s`;
     if (summaryMeta) {
-      const mins = Math.floor(callSeconds / 60);
-      const secs = callSeconds % 60;
-      const dur = `${mins}m ${secs}s`;
       summaryMeta.textContent = `${reasonText} Duration: ${dur}. Export your recap below.`;
+    }
+
+    if (!sessionId) return;
+    try {
+      if (summaryAiText) {
+        summaryAiText.textContent = autoRecapEnabled
+          ? "Generating your AI summary..."
+          : "Saving your session recap...";
+      }
+      const { recap } = await window.apiFetch(`/sessions/${sessionId}/complete`, {
+        method: "POST",
+        body: JSON.stringify({ durationSeconds: callSeconds }),
+      });
+      if (summaryAiText) {
+        summaryAiText.textContent =
+          recap?.recapSummary ||
+          `Completed ${dur} with ${recap?.cueCount || 0} saved whisper cue(s). Use .CSV or .PDF below to review your notes.`;
+      }
+    } catch {
+      if (summaryAiText) {
+        summaryAiText.textContent =
+          "Call saved. Use .CSV or .PDF below to export your session notes.";
+      }
     }
   }
 
@@ -585,16 +864,40 @@
     localStream.getAudioTracks().forEach((track) => {
       track.enabled = !isMuted;
     });
+    if (isMuted) {
+      stopSpeechRecognition();
+    } else {
+      startSpeechRecognition();
+    }
     updateLocalMicUI();
     if (socket && sessionId) {
       socket.emit("mute-status", { sessionId, muted: isMuted });
     }
   };
 
+  window.toggleAutoWhisper = function () {
+    autoWhisperEnabled = !autoWhisperEnabled;
+    if (autoWhisperEnabled) {
+      startSpeechRecognition();
+    } else {
+      stopSpeechRecognition();
+    }
+    updateWhisperToggleUI();
+  };
+
+  window.handleManualWhisperSubmit = async function (event) {
+    event.preventDefault();
+    const input = document.getElementById("manualWhisperInput");
+    const text = input?.value.trim() || "";
+    if (!text) return;
+    input.value = "";
+    await requestWhisper({ utterance: text, mode: "manual" });
+  };
+
   window.retryMicrophone = async function () {
+    speechRestartBlocked = false;
     const ok = await requestMicrophone();
     if (ok && peerConnection && socket && sessionId) {
-      // Attach newly enabled mic tracks and renegotiate cleanly with partner
       localStream.getTracks().forEach((t) => peerConnection.addTrack(t, localStream));
       try {
         const offer = await peerConnection.createOffer();
@@ -612,12 +915,13 @@
       return;
     }
     if (socket && sessionId) {
-      socket.emit("end-call", { sessionId });
+      socket.emit("end-call", { sessionId, durationSeconds: callSeconds });
     }
     finalizeCallUI("Call ended cleanly.");
   };
 
   window.addEventListener("beforeunload", () => {
+    stopSpeechRecognition();
     if (localStream) localStream.getTracks().forEach((t) => t.stop());
     closePeerConnection();
     stopWaveformLoop();
@@ -627,6 +931,7 @@
   document.addEventListener("DOMContentLoaded", async () => {
     const params = new URLSearchParams(window.location.search);
     sessionId = params.get("sessionId");
+    window.currentRecapSessionId = sessionId;
 
     if (!sessionId) {
       alert("No session selected. Please join a matched call from your dashboard.");
@@ -634,7 +939,6 @@
       return;
     }
 
-    // Ensure auth.js has verified the user before authorizing the room
     const user = window.currentUser || (await window.checkCurrentUser());
     if (!user) {
       window.location.replace("login.html");
@@ -642,6 +946,7 @@
     }
 
     try {
+      await loadUserPreferences();
       const data = await window.apiFetch(`/sessions/${sessionId}/authorize`);
       sessionData = data.session;
       hydrateSessionUI(sessionData);

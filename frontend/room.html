@@ -127,7 +127,6 @@
               <span id="roomPartnerBadge" class="px-3 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-[11px] font-semibold">Not joined</span>
             </div>
 
-            <!-- Live Audio Waveform (Partner) -->
             <div id="roomPartnerWave" class="h-20 rounded-xl bg-surface-container-low border border-theme flex items-center justify-center gap-2 px-6">
               <div class="wave-bar w-2 rounded-full bg-primary-container transition-all duration-75" style="height: 10px;"></div>
               <div class="wave-bar w-2 rounded-full bg-primary-container transition-all duration-75" style="height: 14px;"></div>
@@ -142,7 +141,7 @@
                 <span class="material-symbols-outlined text-[16px]">hearing</span>
                 <span>Peer audio stream idle</span>
               </span>
-              <span id="roomAudioTypeLabel" class="font-mono text-[11px]">WebRTC P2P</span>
+              <span class="font-mono text-[11px]">WebRTC P2P</span>
             </div>
           </div>
 
@@ -159,7 +158,6 @@
               <span id="roomUserBadge" class="px-3 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-[11px] font-semibold">Mic off</span>
             </div>
 
-            <!-- Live Audio Waveform (Local) -->
             <div id="roomUserWave" class="h-20 rounded-xl bg-surface-container-low border border-theme flex items-center justify-center gap-2 px-6">
               <div class="wave-bar w-2 rounded-full bg-emerald-500 transition-all duration-75" style="height: 10px;"></div>
               <div class="wave-bar w-2 rounded-full bg-emerald-500 transition-all duration-75" style="height: 14px;"></div>
@@ -174,6 +172,43 @@
                 <span class="material-symbols-outlined text-[16px]">graphic_eq</span>
                 <span>Echo cancellation &amp; noise suppression on</span>
               </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- PRIVATE AI BRIDGE WHISPER PANEL (Never shared with partner) -->
+        <div class="bg-surface-container border border-primary-container/30 rounded-2xl p-6 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-theme pb-3.5">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-primary-container text-white text-[10px] font-bold uppercase tracking-wider">AI Bridge</span>
+                <h2 class="font-display text-lg font-bold text-on-surface">Private Whisper Coach</h2>
+              </div>
+              <p class="text-xs text-on-surface-variant mt-0.5 flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-[14px]">visibility_off</span>
+                <span id="whisperStatusText">Loading your whisper preferences...</span>
+              </p>
+            </div>
+
+            <button id="toggleAutoWhisperBtn" type="button" onclick="window.toggleAutoWhisper()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary-container/12 border border-primary-container/30 text-primary text-xs font-semibold cursor-pointer hover-btn shrink-0">
+              <span id="toggleAutoWhisperIcon" class="material-symbols-outlined text-[16px]">hearing</span>
+              <span id="toggleAutoWhisperLabel">Auto-Whisper: On</span>
+            </button>
+          </div>
+
+          <!-- Manual Ask Bar (works in every browser) -->
+          <form class="flex flex-col sm:flex-row gap-2.5" onsubmit="window.handleManualWhisperSubmit(event)">
+            <input id="manualWhisperInput" type="text" maxlength="240" placeholder="Need a word? e.g. 'How do I say I missed the train?'" class="flex-1 bg-surface-container-low text-on-surface text-xs rounded-xl px-4 py-3 border border-theme focus:border-primary-container focus:ring-1 focus:ring-primary-container" />
+            <button id="manualWhisperBtn" type="submit" class="inline-flex items-center justify-center gap-1.5 px-5 py-3 rounded-xl bg-primary-container hover:bg-secondary-container text-white text-xs font-semibold shadow-sm cursor-pointer hover-btn shrink-0">
+              <span class="material-symbols-outlined text-[16px]">auto_awesome</span>
+              <span>Get Hint</span>
+            </button>
+          </form>
+
+          <!-- Private Cue Feed -->
+          <div id="whisperCueList" class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+            <div id="whisperEmptyState" class="rounded-xl bg-surface-container-low border border-dashed border-theme px-4 py-4 text-center text-xs text-on-surface-variant">
+              Private phrase hints appear only on your screen after a 3-second speaking pause or when you ask above.
             </div>
           </div>
         </div>
@@ -196,7 +231,6 @@
           </button>
         </div>
 
-        <!-- Remote Audio Playback Element -->
         <audio id="remoteAudio" autoplay playsinline class="hidden"></audio>
       </section>
 
@@ -210,15 +244,20 @@
           <div>
             <span class="text-xs font-bold uppercase tracking-wider text-primary">Session Completed</span>
             <h2 class="font-display text-3xl font-extrabold text-on-surface mt-1">Great speaking session!</h2>
-            <p id="summaryMetaText" class="text-sm text-on-surface-variant mt-1">Your call has been closed and marked completed.</p>
+            <p id="summaryMetaText" class="text-sm text-on-surface-variant mt-1">Your call has been closed and saved.</p>
+          </div>
+
+          <div class="max-w-2xl mx-auto text-left bg-surface-container-low border border-theme rounded-xl p-4">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-primary mb-1">AI Coach Summary</div>
+            <p id="summaryAiText" class="text-xs text-on-surface leading-relaxed">Generating your session summary...</p>
           </div>
 
           <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <button onclick="window.downloadSessionCSV()" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-surface-container-low border border-theme hover:bg-surface-container-high text-on-surface text-sm font-semibold cursor-pointer hover-btn">
+            <button onclick="window.downloadSessionCSV(window.currentRecapSessionId)" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-surface-container-low border border-theme hover:bg-surface-container-high text-on-surface text-sm font-semibold cursor-pointer hover-btn">
               <span class="material-symbols-outlined text-[18px]">table_view</span>
               <span>Download .CSV Recap</span>
             </button>
-            <button onclick="window.downloadSessionPDF()" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary-container hover:bg-secondary-container text-white text-sm font-semibold shadow-md shadow-blue-600/20 cursor-pointer hover-btn">
+            <button onclick="window.downloadSessionPDF(window.currentRecapSessionId)" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary-container hover:bg-secondary-container text-white text-sm font-semibold shadow-md shadow-blue-600/20 cursor-pointer hover-btn">
               <span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>
               <span>Download .PDF Recap</span>
             </button>
@@ -242,9 +281,10 @@
     </div>
   </footer>
 
-  <script src="js/api.js"></script>
+    <script src="js/api.js"></script>
   <script src="js/auth.js"></script>
   <script src="app.js"></script>
+  <script src="js/recap.js"></script>
   <script src="js/webrtc.js"></script>
 </body>
 </html>
