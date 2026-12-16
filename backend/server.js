@@ -11,9 +11,12 @@ const { Server } = require("socket.io");
 const connectDB = require("./config/db");
 const User = require("./models/user");
 const Session = require("./models/session");
+const Slot = require("./models/slot");
 const authRoutes = require("./routes/authRoutes");
 const slotRoutes = require("./routes/slotRoutes");
 const sessionRoutes = require("./routes/sessionRoutes");
+const aiRoutes = require("./routes/aiRoutes");
+const profileRoutes = require("./routes/profileRoutes");
 
 connectDB();
 
@@ -59,7 +62,8 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/slots", slotRoutes);
 app.use("/api/sessions", sessionRoutes);
-
+app.use("/api/ai", aiRoutes);
+app.use("/api/profile", profileRoutes);
 // =========================================================
 // SOCKET.IO SIGNALING SERVER (Phase 3 WebRTC)
 // =========================================================
@@ -225,11 +229,38 @@ io.on("connection", (socket) => {
     });
   });
 
-  socket.on("end-call", async ({ sessionId } = {}) => {
+  socket.on("end-call", async ({ sessionId, durationSeconds } = {}) => {
     if (!isInRoom(sessionId)) return;
     const roomId = String(sessionId);
     try {
-      await Session.findByIdAndUpdate(roomId, { status: "completed" });
+      const update = {
+        status: "completed",
+        endedAt: new Date(),
+      };
+      if (
+        Number.isFinite(Number(durationSeconds)) &&
+        Number(durationSeconds) >= 0
+      ) {
+        update.durationSeconds = Math.min(
+          14400,
+          Math.round(Number(durationSeconds))
+        );
+      }
+            const session = await Session.findOneAndUpdate(
+        { _id: roomId, status: { $ne: "completed" } },
+        { $set: update },
+        { new: true }
+      );
+      if (session) {
+        await Slot.updateMany(
+          {
+            user: { $in: session.participants },
+            utcStart: session.utcStart,
+            status: "matched",
+          },
+          { $set: { status: "completed" } }
+        );
+      }
     } catch (err) {
       console.error("Failed to mark session completed:", err);
     }

@@ -19,7 +19,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: [true, "Password is required"],
       minlength: 6,
-      select: false, // Never return hashed password by default
+      select: false,
     },
     knownLanguage: {
       type: String,
@@ -31,7 +31,15 @@ const userSchema = new mongoose.Schema(
     },
     timezone: {
       type: String,
-      default: "Europe/Berlin",
+      default: "Europe/Berlin (CET)",
+    },
+    whisperEnabled: {
+      type: Boolean,
+      default: true,
+    },
+    autoRecapEnabled: {
+      type: Boolean,
+      default: true,
     },
   },
   { timestamps: true }

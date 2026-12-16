@@ -50,13 +50,42 @@ router.post("/", protect, async (req, res) => {
     const cleanSlot = String(slot).trim();
     const utcStart = parseSlotToUtc(cleanSlot, cleanTz);
 
-    const existingOwn = await Slot.findOne({
+    // Check active bookings and auto-release any stale matched slots from completed calls
+    const activeOwnSlots = await Slot.find({
       user: req.user._id,
       utcStart,
       status: { $in: ["open", "matched"] },
     });
-    if (existingOwn) {
-      return res.status(409).json({ message: "You already have an active booking for this time slot." });
+
+    for (const existingOwn of activeOwnSlots) {
+      if (existingOwn.status === "open") {
+        return res.status(409).json({
+          message: "You already have an active booking for this time slot.",
+        });
+      }
+
+      const activeSession = existingOwn.sessionId
+        ? await Session.findOne({
+            _id: existingOwn.sessionId,
+            status: { $in: ["scheduled", "active"] },
+          })
+        : await Session.findOne({
+            participants: req.user._id,
+            utcStart,
+            status: { $in: ["scheduled", "active"] },
+          });
+
+      if (activeSession) {
+        return res.status(409).json({
+          message: "You already have an active booking for this time slot.",
+        });
+      }
+
+      // Linked session already ended or was removed — free the slot automatically
+      await Slot.updateOne(
+        { _id: existingOwn._id },
+        { $set: { status: "completed" } }
+      );
     }
 
     const matchFilter = {
@@ -90,18 +119,26 @@ router.post("/", protect, async (req, res) => {
       });
     }
 
-    // 2. Create the current user's slot
-    const newSlot = await Slot.create({
-      user: req.user._id,
-      mode,
-      knownLanguage: cleanKnown,
-      targetLanguage: cleanTarget,
-      timezone: cleanTz,
-      slotLabel: cleanSlot,
-      utcStart,
-      status: session ? "matched" : "open",
-      sessionId: session ? session._id : null,
-    });
+    // 2. Create the current user's slot (roll back the session if creation fails)
+    let newSlot;
+    try {
+      newSlot = await Slot.create({
+        user: req.user._id,
+        mode,
+        knownLanguage: cleanKnown,
+        targetLanguage: cleanTarget,
+        timezone: cleanTz,
+        slotLabel: cleanSlot,
+        utcStart,
+        status: session ? "matched" : "open",
+        sessionId: session ? session._id : null,
+      });
+    } catch (slotErr) {
+      if (session) {
+        await Session.findByIdAndDelete(session._id).catch(() => {});
+      }
+      throw slotErr;
+    }
 
     // 3. Update partner's slot to matched
     if (partnerSlot && session) {

@@ -36,9 +36,10 @@ const slotSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["open", "matched", "cancelled"],
+      enum: ["open", "matched", "completed", "cancelled"],
       default: "open",
     },
+
     sessionId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Session",
