@@ -45,6 +45,9 @@
     const lines = [
       ["VoxBridge Session Recap", recap.roomCode].map(csvCell).join(","),
       ["Target Language", recap.targetLanguage].map(csvCell).join(","),
+      ["Level", recap.levelSummary || ""].map(csvCell).join(","),
+      ["Round 1 Topic", recap.round1Topic || ""].map(csvCell).join(","),
+      ["Round 2 Topic", recap.round2Topic || ""].map(csvCell).join(","),
       ["Mode", recap.mode].map(csvCell).join(","),
       ["Partner", recap.partnerName].map(csvCell).join(","),
       ["Slot", recap.slotLabel].map(csvCell).join(","),
@@ -69,11 +72,11 @@
 
     lines.push("");
     lines.push(["Transcript"].map(csvCell).join(","));
-    lines.push(["Speaker", "Utterance"].map(csvCell).join(","));
+    lines.push(["Round", "Speaker", "Utterance"].map(csvCell).join(","));
 
     if ((recap.transcript || []).length > 0) {
       recap.transcript.forEach((t) => {
-        lines.push([t.speaker || "Speaker", t.text || ""].map(csvCell).join(","));
+        lines.push([`Round ${t.round || 1}`, t.speaker || "Speaker", t.text || ""].map(csvCell).join(","));
       });
     } else {
       lines.push(["No transcript captured", ""].map(csvCell).join(","));
@@ -105,7 +108,7 @@
             .map(
               (t) => `
               <div class="line">
-                <span class="speaker">${escapeHtml(t.speaker || "Speaker")}:</span>
+                <span class="speaker">Round ${escapeHtml(t.round || 1)} · ${escapeHtml(t.speaker || "Speaker")}:</span>
                 <span>${escapeHtml(t.text || "")}</span>
               </div>`
             )
@@ -118,6 +121,8 @@
   <meta charset="utf-8" />
   <title>VoxBridge Recap — ${escapeHtml(recap.roomCode)}</title>
   <style>
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    @page { margin: 14mm; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; margin: 36px; line-height: 1.5; }
     h1 { margin: 0 0 4px; font-size: 24px; }
     .meta { color: #475569; font-size: 13px; margin-bottom: 24px; }
@@ -137,6 +142,7 @@
 <body>
   <div class="brand">VoxBridge Session Recap</div>
   <h1>${escapeHtml(recap.targetLanguage)} — ${escapeHtml(recap.mode)}</h1>
+  <div class="meta">Level: ${escapeHtml(recap.levelSummary || "—")} • Round 1: ${escapeHtml(recap.round1Topic || "—")} • Round 2: ${escapeHtml(recap.round2Topic || "—")}</div>
   <div class="meta">
     Room #${escapeHtml(recap.roomCode)} &bull; Partner: ${escapeHtml(recap.partnerName)} &bull;
     Duration: ${escapeHtml(formatDurationShort(recap.durationSeconds))} &bull;

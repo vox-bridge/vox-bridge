@@ -25,6 +25,8 @@
     const isDark = theme === "dark";
     document.documentElement.classList.toggle("dark", isDark);
     document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.style.backgroundColor = isDark ? "#07080b" : "#fafafa";
+    document.documentElement.style.colorScheme = theme;
 
     const icon = document.getElementById("themeToggleIcon");
     if (icon) {
@@ -32,9 +34,8 @@
     }
 
     document.querySelectorAll("img[data-brand-logo]").forEach((img) => {
-      const desiredSrc = isDark
-        ? "assets/logo-dark.png"
-        : "assets/logo-light.png";
+      if (img.dataset.dualLogo === "true") return;
+      const desiredSrc = isDark ? "assets/logo-dark.png" : "assets/logo-light.png";
       if (!img.dataset.logoErrorBound) {
         img.dataset.logoErrorBound = "true";
         img.addEventListener("error", () => {

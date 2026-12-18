@@ -18,8 +18,8 @@ function formatRecap(session, userId) {
     (p) => String(p._id || p) !== String(userId)
   );
   // Keep each user's AI whisper cues private to them
-  const privateCues = (session.aiCues || []).filter(
-    (c) => !c.user || String(c.user) === String(userId)
+      const privateCues = (session.aiCues || []).filter(
+    (c) => String(c.user) === String(userId)
   );
 
   return {
@@ -27,7 +27,13 @@ function formatRecap(session, userId) {
     roomCode: session.roomCode,
     mode: session.mode === "peer" ? "Same-Language Duo" : "Tandem Exchange",
     targetLanguage: session.targetLanguage,
+    levelSummary: session.levelSummary || "",
+    round1Topic: session.round1Topic || "",
+    round2Topic: session.round2Topic || "",
     slotLabel: session.slotLabel,
+    levelSummary: session.levelSummary || "",
+    round1Topic: session.round1Topic || "",
+    round2Topic: session.round2Topic || "",
     status: session.status,
     partnerName: partner?.name || "Matched Partner",
     partnerTimezone: partner?.timezone || "UTC",
@@ -59,13 +65,13 @@ async function generateRecapSummary(session) {
     [
       {
         role: "user",
-        content: `Summarize this ${session.targetLanguage} speaking practice call in 2 concise, encouraging sentences highlighting what to review next.\n\nCues:\n${cueLines}\n\nTranscript snippet:\n${transcriptLines}`,
+        content: `Write 2 concise, encouraging sentences directly to you using the word you. No introduction or preamble (never say Here's a summary or Summary:). Highlight what you should review next.\n\nCues:\n${cueLines}\n\nTranscript snippet:\n${transcriptLines}`,
       },
     ],
     180
   );
 
-  return result ? result.text.slice(0, 600) : "";
+  return result ? result.text.replace(/^\s*(?:here(?:'|’)s\s+(?:a\s+)?summary\s*[:—-]?|summary\s*[:—-])\s*/i, "").slice(0, 600) : "";
 }
 
 // GET /api/sessions/upcoming — Fetch matched upcoming/active sessions
@@ -88,6 +94,10 @@ router.get("/upcoming", protect, async (req, res) => {
         mode: s.mode === "peer" ? "Same-Language Duo" : "Tandem Exchange",
         targetLanguage: s.targetLanguage,
         slotLabel: s.slotLabel,
+        levelSummary: s.levelSummary || "",
+        round1Topic: s.round1Topic || "",
+        round2Topic: s.round2Topic || "",
+        timeline: s.timeline,
         utcStart: s.utcStart,
         partnerName: partner ? partner.name : "Matched Partner",
         partnerTimezone: partner ? partner.timezone : "UTC",
@@ -150,6 +160,12 @@ router.get("/:id/authorize", protect, async (req, res) => {
       });
     }
 
+    const bypassGate = process.env.BYPASS_ROOM_TIME_GATE === "true";
+    const opensAt = new Date(new Date(session.utcStart).getTime() - 15 * 60 * 1000);
+    if (!bypassGate && session.status !== "active" && Date.now() < opensAt.getTime()) {
+      return res.status(403).json({ message: "Your room opens 15 minutes before the scheduled start.", opensAt });
+    }
+    if (session.status === "scheduled" && Date.now() >= new Date(session.timeline?.warmupStartAt || session.utcStart).getTime()) { session.status = "active"; await session.save(); }
     res.json({ authorized: true, session });
   } catch (error) {
     res.status(400).json({ message: "Invalid room ID." });
@@ -180,6 +196,28 @@ router.get("/:id/recap", protect, async (req, res) => {
   }
 });
 
+router.post("/:id/phase", protect, async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(400).json({ message: "Invalid room ID." });
+    const session = await Session.findById(req.params.id);
+    if (!session) return res.status(404).json({ message: "Session not found." });
+    if (!isParticipant(session, req.user._id)) return res.status(403).json({ message: "Access denied." });
+    const now = Date.now();
+    const start = new Date(session.timeline?.warmupStartAt || session.utcStart).getTime();
+    const duration = Number(session.timeline?.phaseDurationSeconds || 900) * 1000;
+    if (now < start) return res.status(403).json({ message: "The room is not open yet." });
+    const elapsed = now - start;
+    const phase = elapsed < duration ? "warmup" : elapsed < duration + 10000 ? "countdown1" : elapsed < duration * 2 + 10000 ? "round1" : elapsed < duration * 2 + 20000 ? "countdown2" : elapsed < duration * 3 + 20000 ? "round2" : "complete";
+    if (phase === "complete" && session.status !== "completed") {
+      session.status = "completed"; session.endedAt = new Date(); session.durationSeconds = duration * 3 / 1000;
+      await Slot.updateMany({ user: { $in: session.participants }, utcStart: session.utcStart, status: { $in: ["open", "matched"] } }, { $set: { status: "completed" } });
+      if (!session.recapSummary) session.recapSummary = await generateRecapSummary(session);
+      await session.save();
+    } else if (session.status === "scheduled") { session.status = "active"; await session.save(); }
+    res.json({ phase, phaseEndsAt: new Date(start + ({ warmup: duration, countdown1: duration + 10000, round1: duration * 2 + 10000, countdown2: duration * 2 + 20000, round2: duration * 3 + 20000, complete: duration * 3 + 20000 }[phase])), language: (phase === "round2" || phase === "countdown2") && session.mode === "exchange" ? "partner" : session.targetLanguage, topic: phase === "round2" || phase === "countdown2" ? session.round2Topic : session.round1Topic, sessionStatus: session.status });
+  } catch (error) { console.error("Session phase error:", error); res.status(500).json({ message: "Could not load session phase." }); }
+});
+
 // POST /api/sessions/:id/transcript — Save a spoken transcript snippet
 router.post("/:id/transcript", protect, async (req, res) => {
   try {
@@ -205,6 +243,7 @@ router.post("/:id/transcript", protect, async (req, res) => {
         speaker: req.user.name || "Speaker",
         user: req.user._id,
         text: cleanText,
+        round: Date.now() >= new Date(session.timeline?.round2StartAt || Infinity).getTime() ? 2 : 1,
       });
       await session.save();
     }
@@ -238,14 +277,14 @@ router.post("/:id/complete", protect, async (req, res) => {
       0,
       Math.min(14400, Math.round(Number(req.body?.durationSeconds) || 0))
     );
-    if (reportedDuration > (session.durationSeconds || 0)) {
-      session.durationSeconds = reportedDuration;
-    }
+    const plannedDuration = Number(session.timeline?.phaseDurationSeconds || 900) * 3;
+    session.durationSeconds = Math.max(session.durationSeconds || 0, Math.min(reportedDuration, plannedDuration));
 
     if (session.status !== "completed") {
       session.status = "completed";
       session.endedAt = new Date();
     }
+    session.durationSeconds = Math.max(session.durationSeconds || 0, Math.min(Number(session.timeline?.phaseDurationSeconds || 900) * 3, Math.floor((Date.now() - new Date(session.timeline?.warmupStartAt || session.utcStart).getTime()) / 1000)));
     // Release both participants' slots so the time window can be booked again
     await Slot.updateMany(
       {

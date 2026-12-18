@@ -5,6 +5,16 @@ const Session = require("../models/session");
 const { protect } = require("../middleware/authMiddleware");
 
 const router = express.Router();
+const LEVEL_RANK = { A1: 1, A2: 2, B1: 3, B2: 4, C1: 5, C2: 6 };
+function acceptsPartnerLevel(myRank, allowHigher, allowLower, partnerRank) {
+  return partnerRank === myRank || (partnerRank > myRank && allowHigher) || (partnerRank < myRank && allowLower);
+}
+function areLevelsMutuallyCompatible(a, b) {
+  return acceptsPartnerLevel(a.levelRank, a.allowHigherLevel, a.allowLowerLevel, b.levelRank) && acceptsPartnerLevel(b.levelRank, b.allowHigherLevel, b.allowLowerLevel, a.levelRank);
+}
+function generateSessionTopics(language, level) {
+  return [`Share a recent experience in ${language} (${level})`, `Discuss a goal you have for the next year in ${language} (${level})`];
+}
 
 function parseSlotToUtc(slotLabel, timezoneStr) {
   const startPart = (slotLabel || "15:00").split("-")[0].trim();
@@ -36,6 +46,11 @@ function baseLangRegex(lang) {
 router.post("/", protect, async (req, res) => {
   try {
     const { mode, knownLanguage, targetLanguage, timezone, slot } = req.body;
+    const targetLevel = req.body.targetLevel || req.user.targetLevel || "B1";
+    const levelRank = LEVEL_RANK[targetLevel];
+    const allowHigherLevel = typeof req.body.allowHigherLevel === "boolean" ? req.body.allowHigherLevel : req.user.allowHigherLevel === true;
+    const allowLowerLevel = typeof req.body.allowLowerLevel === "boolean" ? req.body.allowLowerLevel : req.user.allowLowerLevel === true;
+    if (!levelRank) return res.status(400).json({ message: "Choose a valid CEFR level." });
 
     if (!mode || !targetLanguage || !slot) {
       return res.status(400).json({ message: "Mode, target language, and time slot are required." });
@@ -101,17 +116,33 @@ router.post("/", protect, async (req, res) => {
     } else {
       matchFilter.targetLanguage = baseLangRegex(cleanTarget);
     }
-
-    const partnerSlot = await Slot.findOne(matchFilter).populate("user", "name timezone");
+    const candidates = await Slot.find(matchFilter).populate("user", "name timezone");
+    const requesterLevel = { levelRank, allowHigherLevel, allowLowerLevel };
+    const compatible = candidates.filter((candidate) => areLevelsMutuallyCompatible(requesterLevel, candidate));
+    compatible.sort((a, b) => Math.abs(a.levelRank - levelRank) - Math.abs(b.levelRank - levelRank) || a.createdAt - b.createdAt);
+    let partnerSlot = null;
+    for (const candidate of compatible) {
+      const claimed = await Slot.findOneAndUpdate({ _id: candidate._id, status: "open" }, { $set: { status: "matched" } }, { new: true });
+      if (claimed) { partnerSlot = candidate; partnerSlot.status = "matched"; break; }
+    }
 
     // 1. If a partner is found, create the Session first
     let session = null;
     if (partnerSlot) {
       const roomCode = "VB-" + crypto.randomBytes(3).toString("hex").toUpperCase();
+      const pairLanguage = mode === "peer" ? cleanTarget : cleanTarget;
+      const sharedLevel = Math.min(levelRank, partnerSlot.levelRank);
+      const durations = process.env.BYPASS_ROOM_TIME_GATE === "true" && Number(process.env.DEV_PHASE_DURATION_SECONDS) > 0 ? Number(process.env.DEV_PHASE_DURATION_SECONDS) : 900;
+      const startAt = new Date(utcStart.getTime() - 15 * 60 * 1000);
+      const [round1Topic, round2Topic] = generateSessionTopics(pairLanguage, Object.keys(LEVEL_RANK).find((key) => LEVEL_RANK[key] === sharedLevel));
       session = await Session.create({
         roomCode,
         mode,
         targetLanguage: cleanTarget,
+        levelSummary: `${partnerSlot.levelRank === levelRank ? targetLevel : Object.keys(LEVEL_RANK).find((key) => LEVEL_RANK[key] === partnerSlot.levelRank)} ↔ ${targetLevel}${partnerSlot.levelRank === levelRank ? "" : " (Stretch)"}`,
+        round1Topic,
+        round2Topic,
+        timeline: { warmupStartAt: startAt, round1StartAt: new Date(startAt.getTime() + durations * 1000), round2StartAt: new Date(startAt.getTime() + durations * 2000 + 10000), endAt: new Date(startAt.getTime() + durations * 3000 + 20000), phaseDurationSeconds: durations },
         utcStart,
         slotLabel: cleanSlot,
         participants: [partnerSlot.user._id, req.user._id],
@@ -127,6 +158,7 @@ router.post("/", protect, async (req, res) => {
         mode,
         knownLanguage: cleanKnown,
         targetLanguage: cleanTarget,
+        targetLevel, levelRank, allowHigherLevel, allowLowerLevel,
         timezone: cleanTz,
         slotLabel: cleanSlot,
         utcStart,
@@ -142,9 +174,7 @@ router.post("/", protect, async (req, res) => {
 
     // 3. Update partner's slot to matched
     if (partnerSlot && session) {
-      partnerSlot.status = "matched";
-      partnerSlot.sessionId = session._id;
-      await partnerSlot.save();
+      await Slot.updateOne({ _id: partnerSlot._id, status: "matched" }, { $set: { sessionId: session._id } });
 
       return res.status(201).json({
         matched: true,

@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>(function(){var t="light";try{t=localStorage.getItem("voxbridge-theme")||localStorage.getItem("theme")||"light"}catch(e){}var d=document.documentElement;d.classList.toggle("dark",t==="dark");d.setAttribute("data-theme",t==="dark"?"dark":"light");d.style.backgroundColor=t==="dark"?"#07080b":"#fafafa";d.style.colorScheme=t==="dark"?"dark":"light"})();</script>
   <title>Dashboard — VoxBridge</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -48,7 +49,7 @@
   <header class="fixed top-0 left-0 right-0 z-50 backdrop-blur-xl border-b border-theme" style="background-color: var(--bg-header);">
     <div class="h-20 w-full max-w-7xl mx-auto px-6 lg:px-8 flex items-center justify-between">
       <a class="flex items-center gap-3 group" href="index.html">
-        <img alt="VoxBridge Logo" data-brand-logo class="h-11 w-13 transition-transform duration-300 group-hover:scale-105" src="assets/logo-light.png" />
+        <img alt="VoxBridge Logo" data-brand-logo data-dual-logo="true" class="h-11 w-13 transition-transform duration-300 group-hover:scale-105 dark:hidden" src="assets/logo-light.png" /><img alt="VoxBridge Logo" data-brand-logo data-dual-logo="true" class="hidden h-11 w-13 transition-transform duration-300 group-hover:scale-105 dark:block" src="assets/logo-dark.png" />
         <div class="flex items-center gap-2">
           <span class="font-display text-xl text-on-surface font-extrabold tracking-tight">VoxBridge</span>
           <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-primary-container/12 text-primary border border-primary-container/25">Beta</span>
@@ -173,6 +174,13 @@
               </select>
             </div>
 
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div><label class="block text-xs font-medium text-on-surface-variant mb-1">CEFR Level</label><select id="dashTargetLevel" class="w-full bg-surface-container-low text-on-surface text-xs rounded-xl p-3 border border-theme"><option>A1</option><option>A2</option><option selected>B1</option><option>B2</option><option>C1</option><option>C2</option></select></div>
+              <label class="flex items-center gap-2 text-xs"><input id="dashAllowHigher" type="checkbox" /> Open to higher levels</label>
+              <label class="flex items-center gap-2 text-xs"><input id="dashAllowLower" type="checkbox" /> Open to lower / help</label>
+            </div>
+            <p class="text-[11px] text-on-surface-variant">Tandem matching compares both partners' learning levels and openness settings in both directions.</p>
+
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label class="block text-xs font-medium text-on-surface-variant mb-1">Time Zone:</label>
@@ -238,6 +246,7 @@
     <script src="js/api.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/matcher.js"></script>
+  <script>document.addEventListener('DOMContentLoaded',function(){['dashTargetLevel','dashAllowHigher','dashAllowLower'].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener('change',function(){e.dataset.userEdited='true'})})});</script>
   <script src="app.js"></script>
   <script src="js/recap.js"></script>
 </body>

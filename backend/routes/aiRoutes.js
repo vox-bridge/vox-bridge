@@ -154,21 +154,31 @@ router.post("/whisper", protect, async (req, res) => {
       return res.status(403).json({ message: "Access denied for this session." });
     }
 
+    const whisperCap = Math.max(1, Number(process.env.MAX_WHISPERS_PER_USER_SESSION) || 25);
+    const ownCueCount = (session.aiCues || []).filter((cue) => String(cue.user) === String(req.user._id)).length;
+    if (ownCueCount >= whisperCap) return res.status(429).json({ message: "You've reached the hint limit for this session. Keep practicing and review your saved cues afterward." });
+
     const cleanUtterance = String(utterance).trim().slice(0, 500);
     const activeTarget = String(targetLanguage || session.targetLanguage).trim();
+    const phaseStart = new Date(session.timeline?.warmupStartAt || session.utcStart).getTime();
+    const phaseElapsed = Math.max(0, Date.now() - phaseStart);
+    const phaseDuration = Number(session.timeline?.phaseDurationSeconds || 900) * 1000;
+    const phase = phaseElapsed < phaseDuration ? "warmup" : phaseElapsed < phaseDuration + 10000 ? "countdown1" : phaseElapsed < phaseDuration * 2 + 10000 ? "round1" : phaseElapsed < phaseDuration * 2 + 20000 ? "countdown2" : "round2";
+    const permittedTarget = phase === "round2" && session.mode === "exchange" ? req.user.knownLanguage : session.targetLanguage;
+    if (activeTarget.split("(")[0].trim().toLowerCase() !== String(permittedTarget || "").split("(")[0].trim().toLowerCase()) return res.status(400).json({ message: "Hints are available for the language assigned to this session phase." });
     const userKnown = String(req.user.knownLanguage || "English").trim();
 
     const userPrompt =
       mode === "manual"
-        ? `The learner (fluent in ${userKnown}, practicing ${activeTarget}) asked for help with: "${cleanUtterance}". Give one concise, natural ${activeTarget} phrase or correction.`
-        : `The learner (fluent in ${userKnown}, practicing ${activeTarget}) paused for 3 seconds mid-conversation right after saying: "${cleanUtterance || "(silence at start of turn)"}". Suggest one short, natural continuation, phrase fix, or recovery expression in ${activeTarget}.`;
+        ? `You (fluent in ${userKnown}, practicing ${activeTarget}) asked for help with: "${cleanUtterance}". Give one concise, natural ${activeTarget} phrase or correction.`
+        : `You (fluent in ${userKnown}, practicing ${activeTarget}) paused for 3 seconds mid-conversation right after saying: "${cleanUtterance || "(silence at start of turn)"}". Suggest one short, natural continuation, phrase fix, or recovery expression in ${activeTarget}.`;
 
     const llmResult = await callFreeLLM(
       [
         {
           role: "system",
           content:
-            'You are VoxBridge\'s silent real-time language coach. Reply with ONLY valid JSON and no markdown fences: {"category":"Phrase Hint|Grammar Fix|Idiom|Conversation Starter","improved":"short phrase in target language ONLY","notes":"one brief sentence in the learner\'s known language"}.',
+            'You are VoxBridge\'s silent real-time language coach. Address the learner as you, never say "the learner". Reply ONLY valid JSON: {"category":"Phrase Hint|Grammar Fix|Idiom|Conversation Starter","improved":"only the target/requested phrase in target language","notes":"one brief explanatory sentence in the learner\'s known language"}. Put no explanation or alternative phrase in improved.',
         },
         { role: "user", content: userPrompt },
       ],

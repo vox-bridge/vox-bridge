@@ -22,6 +22,10 @@ const slotSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    targetLevel: { type: String, enum: ["A1", "A2", "B1", "B2", "C1", "C2"], required: true, default: "B1" },
+    levelRank: { type: Number, min: 1, max: 6, required: true, default: 3 },
+    allowHigherLevel: { type: Boolean, default: false },
+    allowLowerLevel: { type: Boolean, default: false },
     timezone: {
       type: String,
       default: "Europe/Berlin (CET)",

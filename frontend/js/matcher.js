@@ -17,6 +17,9 @@ window.handleMatcherSubmit = async function (e, prefix) {
       : document.getElementById(`${p}TargetLang`)?.value || "German (Deutsch)";
   const timezone = document.getElementById(`${p}Timezone`)?.value || "Europe/Berlin (CET)";
   const slot = document.getElementById(`${p}Slot`)?.value || "15:00 - 15:30";
+  const targetLevel = document.getElementById(`${p}TargetLevel`)?.value || window.currentUser.targetLevel || "B1";
+  const allowHigherLevel = Boolean(document.getElementById(`${p}AllowHigher`)?.checked ?? window.currentUser.allowHigherLevel);
+  const allowLowerLevel = Boolean(document.getElementById(`${p}AllowLower`)?.checked ?? window.currentUser.allowLowerLevel);
 
   try {
     const result = await window.apiFetch("/slots", {
@@ -27,6 +30,7 @@ window.handleMatcherSubmit = async function (e, prefix) {
         targetLanguage: targetLang,
         timezone,
         slot,
+        targetLevel, allowHigherLevel, allowLowerLevel,
       }),
     });
 
@@ -60,6 +64,13 @@ window.loadDashboardMatches = async function () {
       window.apiFetch("/sessions/upcoming"),
       window.apiFetch("/slots/my"),
     ]);
+    const profileData = await window.apiFetch("/profile").catch(() => null);
+    if (profileData?.user) {
+      const u = profileData.user;
+      const level = document.getElementById("dashTargetLevel"); if (level && !level.dataset.userEdited) level.value = u.targetLevel || "B1";
+      const higher = document.getElementById("dashAllowHigher"); if (higher && !higher.dataset.userEdited) higher.checked = u.allowHigherLevel === true;
+      const lower = document.getElementById("dashAllowLower"); if (lower && !lower.dataset.userEdited) lower.checked = u.allowLowerLevel === true;
+    }
     window.latestUpcomingSessionId = sessions[0]?.id || null;
 
     if (matchCountBadge) {
@@ -72,7 +83,7 @@ window.loadDashboardMatches = async function () {
         <div class="bg-surface-container border border-theme rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover-card">
           <div>
             <div class="font-semibold text-on-surface text-sm">${s.partnerName} (${s.targetLanguage})</div>
-            <div class="text-xs text-on-surface-variant">${s.mode} • ${s.slotLabel} • Room #${s.roomCode}</div>
+      <div class="text-xs text-on-surface-variant">${s.mode} • ${s.levelSummary || "B1 ↔ B1"} • ${s.slotLabel} • Room #${s.roomCode}</div>
           </div>
           <a href="room.html?sessionId=${s.id}" class="px-4 py-2 rounded-lg bg-primary-container hover:bg-secondary-container text-white text-xs font-semibold text-center cursor-pointer hover-btn">
             Join Call →
@@ -87,7 +98,7 @@ window.loadDashboardMatches = async function () {
         <div class="bg-surface-container border border-theme rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div class="font-semibold text-on-surface text-sm">Waiting for Partner — ${sl.targetLanguage}</div>
-            <div class="text-xs text-on-surface-variant">${sl.mode === "peer" ? "Same-Language Duo" : "Tandem Exchange"} • ${sl.slotLabel} (${sl.timezone})</div>
+            <div class="text-xs text-on-surface-variant">${sl.mode === "peer" ? "Same-Language Duo" : "Tandem Exchange"} • ${sl.targetLevel || "B1"}${sl.allowHigherLevel ? " • +Higher" : ""}${sl.allowLowerLevel ? " • +Lower" : ""} • ${sl.slotLabel} (${sl.timezone})</div>
           </div>
           <button onclick="window.cancelOpenSlot('${sl._id}')" class="px-3 py-1.5 rounded-lg bg-surface-container-high text-on-surface-variant hover:text-error text-xs font-semibold cursor-pointer">
             Cancel Slot
