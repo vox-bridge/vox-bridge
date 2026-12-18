@@ -71,7 +71,7 @@ async function generateRecapSummary(session) {
     180
   );
 
-  return result ? result.text.replace(/^\s*(?:here(?:'|’)s\s+(?:a\s+)?summary\s*[:—-]?|summary\s*[:—-])\s*/i, "").slice(0, 600) : "";
+  return result ? result.text.replace(/^\s*(?:(?:here(?:'|’)s\s+(?:a\s+)?summary|summary|recap)\s*[:—-].*?(?:\r?\n|$)\s*)+/i, "").replace(/^\s+/, "").slice(0, 600) : "";
 }
 
 // GET /api/sessions/upcoming — Fetch matched upcoming/active sessions
@@ -206,15 +206,19 @@ router.post("/:id/phase", protect, async (req, res) => {
     const start = new Date(session.timeline?.warmupStartAt || session.utcStart).getTime();
     const duration = Number(session.timeline?.phaseDurationSeconds || 900) * 1000;
     if (now < start) return res.status(403).json({ message: "The room is not open yet." });
-    const elapsed = now - start;
-    const phase = elapsed < duration ? "warmup" : elapsed < duration + 10000 ? "countdown1" : elapsed < duration * 2 + 10000 ? "round1" : elapsed < duration * 2 + 20000 ? "countdown2" : elapsed < duration * 3 + 20000 ? "round2" : "complete";
+    const round1 = new Date(session.timeline?.round1StartAt || start + duration).getTime();
+    const round2 = new Date(session.timeline?.round2StartAt || round1 + duration).getTime();
+    const goodbye = new Date(session.timeline?.goodbyeStartAt || round2 + duration).getTime();
+    const end = new Date(session.timeline?.endAt || goodbye + 5 * 60 * 1000).getTime();
+    const phase = now < round1 ? "warmup" : now < round2 ? "round1" : now < goodbye ? "round2" : now < end ? "goodbye" : "complete";
     if (phase === "complete" && session.status !== "completed") {
-      session.status = "completed"; session.endedAt = new Date(); session.durationSeconds = duration * 3 / 1000;
+      session.status = "completed"; session.endedAt = new Date(); session.durationSeconds = 30 * 60;
       await Slot.updateMany({ user: { $in: session.participants }, utcStart: session.utcStart, status: { $in: ["open", "matched"] } }, { $set: { status: "completed" } });
       if (!session.recapSummary) session.recapSummary = await generateRecapSummary(session);
       await session.save();
     } else if (session.status === "scheduled") { session.status = "active"; await session.save(); }
-    res.json({ phase, phaseEndsAt: new Date(start + ({ warmup: duration, countdown1: duration + 10000, round1: duration * 2 + 10000, countdown2: duration * 2 + 20000, round2: duration * 3 + 20000, complete: duration * 3 + 20000 }[phase])), language: (phase === "round2" || phase === "countdown2") && session.mode === "exchange" ? "partner" : session.targetLanguage, topic: phase === "round2" || phase === "countdown2" ? session.round2Topic : session.round1Topic, sessionStatus: session.status });
+    const phaseEndsAt = { warmup: round1, round1: round2, round2: goodbye, goodbye: end, complete: end }[phase];
+    res.json({ phase, phaseEndsAt: new Date(phaseEndsAt), language: phase === "round2" && session.mode === "exchange" ? "partner" : session.targetLanguage, topic: phase === "round2" ? session.round2Topic : session.round1Topic, sessionStatus: session.status });
   } catch (error) { console.error("Session phase error:", error); res.status(500).json({ message: "Could not load session phase." }); }
 });
 

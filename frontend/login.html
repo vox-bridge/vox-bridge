@@ -9,39 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="tailwind.css" />
   <link rel="stylesheet" href="styles.css" />
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script>
-    window.tailwind = window.tailwind || {};
-    window.tailwind.config = {
-      darkMode: "class",
-      theme: {
-        extend: {
-          colors: {
-            surface: "var(--bg-surface)",
-            "surface-container-lowest": "var(--bg-surface-lowest)",
-            "surface-container-low": "var(--bg-surface-low)",
-            "surface-container": "var(--bg-surface-container)",
-            "surface-container-high": "var(--bg-surface-high)",
-            "on-surface": "var(--text-primary)",
-            "on-surface-variant": "var(--text-muted)",
-            "primary-container": "var(--accent-blue)",
-            "secondary-container": "var(--accent-blue-hover)",
-            primary: "var(--accent-blue-text)",
-            error: "#ef4444",
-          },
-          borderColor: {
-            theme: "var(--border-subtle)",
-            "theme-strong": "var(--border-strong)",
-          },
-          fontFamily: {
-            sans: ["Inter", "sans-serif"],
-            display: ["Plus Jakarta Sans", "sans-serif"],
-          },
-        },
-      },
-    };
-  </script>
 </head>
 <body class="bg-surface font-sans text-on-surface antialiased selection:bg-primary-container selection:text-white min-h-screen flex flex-col justify-between">
 
@@ -163,6 +132,7 @@
             </select>
           </div>
 
+          <label class="flex items-start gap-2 text-xs leading-5 text-on-surface-variant"><input id="privacyAccepted" type="checkbox" required class="mt-1"><span>I agree to the <a href="privacy.html" target="_blank" class="text-primary underline">Beta Privacy Notice</a> and consent to saving text transcripts and AI hints; raw audio is never stored.</span></label>
           <button id="registerSubmitBtn" type="submit" class="w-full py-3.5 rounded-xl bg-primary-container hover:bg-secondary-container text-white text-sm font-semibold shadow-md shadow-blue-600/20 cursor-pointer hover-btn transition-all">
             Create Account &amp; Enter Dashboard →
           </button>
@@ -183,7 +153,6 @@
       <span class="font-display text-sm text-on-surface font-bold">VoxBridge</span>
       <span>Stop Texting. Start Speaking.</span>
     </div>
-  </footer>
 
   <script src="js/api.js"></script>
   <script src="js/auth.js"></script>

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Beta Privacy Notice — VoxBridge</title>
+  <script>(function(){var t=localStorage.getItem('voxbridge-theme')||localStorage.getItem('theme')||'light';document.documentElement.classList.toggle('dark',t==='dark')})();</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="tailwind.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="min-h-screen bg-surface font-sans text-on-surface">
+  <header class="border-b border-theme p-5"><a href="index.html" class="font-display font-bold">VoxBridge</a></header>
+  <main class="mx-auto max-w-3xl px-6 py-12">
+    <h1 class="font-display text-3xl font-bold">Beta Privacy Notice</h1>
+    <p class="mt-2 text-sm text-on-surface-variant">Datenschutzhinweis: Deine Sprachaufnahmen werden nicht gespeichert; Textnotizen und KI-Hinweise schon.</p>
+    <section class="mt-8 space-y-5 text-sm leading-7">
+      <p>VoxBridge is a free, non-commercial student beta. The service is provided without warranties and may change while being tested.</p>
+      <h2 class="font-display text-xl font-bold">Information we store</h2>
+      <p>Your account name and email, language and time zone preferences, scheduled speaking slots, text transcript snippets, private AI whisper cues, session recaps, and session durations are stored with your account.</p>
+      <h2 class="font-display text-xl font-bold">Audio and AI processing</h2>
+      <p>Raw voice audio is streamed peer-to-peer through WebRTC. When direct connection is unavailable, TURN may relay audio transiently. VoxBridge does not record or store raw voice audio on its servers. Short text snippets may be sent to Cloudflare Workers AI or Groq to create hints and summaries. Browser speech recognition may use services from your browser provider.</p>
+      <h2 class="font-display text-xl font-bold">Service providers</h2>
+      <p>MongoDB Atlas stores account and session data; Render hosts the app; Cloudflare Workers AI and Groq may process short text snippets; Metered TURN and Google STUN/TURN may help establish or relay connections when configured.</p>
+      <h2 class="font-display text-xl font-bold">Deletion requests</h2>
+      <p>To request deletion of your account and associated data, email <a class="text-primary underline" href="mailto:privacy@voxbridge.example">privacy@voxbridge.example</a>. Replace this placeholder with a monitored contact before launch.</p>
+      <p class="text-xs text-on-surface-variant">This notice is practical student beta documentation, not formal legal advice.</p>
+    </section>
+  </main>
+  <footer class="border-t border-theme p-6 text-center text-xs text-on-surface-variant">VoxBridge · Beta</footer>
+</body>
+</html>

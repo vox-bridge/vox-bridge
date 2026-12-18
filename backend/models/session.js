@@ -23,6 +23,7 @@ const sessionSchema = new mongoose.Schema(
       warmupStartAt: Date,
       round1StartAt: Date,
       round2StartAt: Date,
+      goodbyeStartAt: Date,
       endAt: Date,
       phaseDurationSeconds: { type: Number, default: 900 },
     },

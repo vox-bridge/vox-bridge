@@ -1,3 +1,24 @@
+function zoneId(value) { const m = String(value || "").match(/([A-Za-z_]+\/[A-Za-z_]+(?:\/[A-Za-z_]+)?)/); return m?.[1] || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; }
+function zonedIso(wallTime, zone) {
+  const [date, time] = wallTime.split("T"); const [y, mo, d] = date.split("-").map(Number); const [h, mi] = time.split(":").map(Number);
+  const target = Date.UTC(y, mo - 1, d, h, mi); let candidate = target;
+  for (let i = 0; i < 3; i++) { const parts = new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(candidate)); const val = Object.fromEntries(parts.map(p => [p.type, p.value])); const represented = Date.UTC(+val.year, +val.month - 1, +val.day, +val.hour, +val.minute); candidate += target - represented; }
+  return new Date(candidate).toISOString();
+}
+function makeSlotChoices(select, timezone) {
+  if (!select) return;
+  const zone = zoneId(timezone); const fmt = new Intl.DateTimeFormat(undefined, { timeZone: zone, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const now = new Date(); const earliest = new Date(Math.ceil((now.getTime() + 15 * 60_000) / (30 * 60_000)) * 30 * 60_000); const options = [];
+  for (let day = 0; day < 8; day++) for (let mins = 6 * 60; mins <= 22 * 60; mins += 30) {
+    const date = new Date(now.getTime() + day * 86400_000); const parts = new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date); const p = Object.fromEntries(parts.map(x => [x.type, x.value]));
+    const wall = `${p.year}-${p.month}-${p.day}T${String(Math.floor(mins / 60)).padStart(2,"0")}:${String(mins % 60).padStart(2,"0")}`; const iso = zonedIso(wall, zone); const instant = new Date(iso);
+    if (instant >= earliest && instant.getUTCMinutes() % 30 === 0) options.push({ iso, label: fmt.format(instant) });
+  }
+  const first = options[0]; select.replaceChildren();
+  if (first) { const nowOption = new Option(`Now — ${first.label}`, first.iso); nowOption.dataset.label = first.label; select.add(nowOption); }
+  options.forEach((o, i) => { const option = new Option(o.label, o.iso); option.dataset.label = o.label; select.add(option); });
+}
+
 window.handleMatcherSubmit = async function (e, prefix) {
   e.preventDefault();
 
@@ -16,7 +37,9 @@ window.handleMatcherSubmit = async function (e, prefix) {
       ? document.getElementById(`${p}SingleLang`)?.value || "German (Deutsch)"
       : document.getElementById(`${p}TargetLang`)?.value || "German (Deutsch)";
   const timezone = document.getElementById(`${p}Timezone`)?.value || "Europe/Berlin (CET)";
-  const slot = document.getElementById(`${p}Slot`)?.value || "15:00 - 15:30";
+  const slotControl = document.getElementById(`${p}Slot`);
+  const slotStartAt = slotControl?.value || "";
+  const slot = slotControl?.selectedOptions?.[0]?.dataset.label || slotControl?.selectedOptions?.[0]?.textContent || "15:00";
   const targetLevel = document.getElementById(`${p}TargetLevel`)?.value || window.currentUser.targetLevel || "B1";
   const allowHigherLevel = Boolean(document.getElementById(`${p}AllowHigher`)?.checked ?? window.currentUser.allowHigherLevel);
   const allowLowerLevel = Boolean(document.getElementById(`${p}AllowLower`)?.checked ?? window.currentUser.allowLowerLevel);
@@ -30,6 +53,7 @@ window.handleMatcherSubmit = async function (e, prefix) {
         targetLanguage: targetLang,
         timezone,
         slot,
+        slotStartAt,
         targetLevel, allowHigherLevel, allowLowerLevel,
       }),
     });
@@ -141,5 +165,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (window.location.pathname.endsWith("dashboard.html")) {
     await window.checkCurrentUser();
     await window.loadDashboardMatches();
+    const timezone = document.getElementById("dashTimezone"); const slot = document.getElementById("dashSlot");
+    makeSlotChoices(slot, timezone?.value || window.currentUser?.timezone);
+    timezone?.addEventListener("change", () => makeSlotChoices(slot, timezone.value));
   }
 });

@@ -45,7 +45,7 @@ function baseLangRegex(lang) {
 // POST /api/slots
 router.post("/", protect, async (req, res) => {
   try {
-    const { mode, knownLanguage, targetLanguage, timezone, slot } = req.body;
+    const { mode, knownLanguage, targetLanguage, timezone, slot, slotStartAt } = req.body;
     const targetLevel = req.body.targetLevel || req.user.targetLevel || "B1";
     const levelRank = LEVEL_RANK[targetLevel];
     const allowHigherLevel = typeof req.body.allowHigherLevel === "boolean" ? req.body.allowHigherLevel : req.user.allowHigherLevel === true;
@@ -63,7 +63,10 @@ router.post("/", protect, async (req, res) => {
     const cleanTarget = String(targetLanguage).trim();
     const cleanTz = String(timezone || "Europe/Berlin (CET)").trim();
     const cleanSlot = String(slot).trim();
-    const utcStart = parseSlotToUtc(cleanSlot, cleanTz);
+    const utcStart = slotStartAt ? new Date(slotStartAt) : parseSlotToUtc(cleanSlot, cleanTz);
+    if (!Number.isFinite(utcStart.getTime()) || utcStart.getTime() < Date.now() + 15 * 60 * 1000 || utcStart.getUTCMinutes() % 30 !== 0 || utcStart.getUTCSeconds() !== 0) {
+      return res.status(400).json({ message: "Choose a 30-minute start at least 15 minutes from now so the warm-up can begin on time." });
+    }
 
     // Check active bookings and auto-release any stale matched slots from completed calls
     const activeOwnSlots = await Slot.find({
@@ -142,7 +145,7 @@ router.post("/", protect, async (req, res) => {
         levelSummary: `${partnerSlot.levelRank === levelRank ? targetLevel : Object.keys(LEVEL_RANK).find((key) => LEVEL_RANK[key] === partnerSlot.levelRank)} ↔ ${targetLevel}${partnerSlot.levelRank === levelRank ? "" : " (Stretch)"}`,
         round1Topic,
         round2Topic,
-        timeline: { warmupStartAt: startAt, round1StartAt: new Date(startAt.getTime() + durations * 1000), round2StartAt: new Date(startAt.getTime() + durations * 2000 + 10000), endAt: new Date(startAt.getTime() + durations * 3000 + 20000), phaseDurationSeconds: durations },
+        timeline: { warmupStartAt: startAt, round1StartAt: utcStart, round2StartAt: new Date(utcStart.getTime() + durations * 1000), goodbyeStartAt: new Date(utcStart.getTime() + durations * 2000), endAt: new Date(utcStart.getTime() + durations * 2000 + 5 * 60 * 1000), phaseDurationSeconds: durations },
         utcStart,
         slotLabel: cleanSlot,
         participants: [partnerSlot.user._id, req.user._id],

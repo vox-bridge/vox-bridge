@@ -123,6 +123,8 @@
   <style>
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     @page { margin: 14mm; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    @page { margin: 14mm; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; margin: 36px; line-height: 1.5; }
     h1 { margin: 0 0 4px; font-size: 24px; }
     .meta { color: #475569; font-size: 13px; margin-bottom: 24px; }

@@ -188,6 +188,7 @@ header.fixed { view-transition-name: vb-header; }
   transition: filter 0.35s ease, opacity 0.35s ease;
 }
 .map-land { fill: var(--bg-surface-high); stroke: var(--border-strong); stroke-width: .8px; }
+.map-arc { fill: none; stroke: var(--accent-blue); stroke-width: 2.5px; stroke-linecap: round; stroke-dasharray: 6 5; opacity: .8; }
 .map-city circle { fill: var(--accent-blue); stroke: var(--bg-surface-lowest); stroke-width: 2px; }
 .map-pin { position: absolute; transform: translate(-50%, -50%); z-index: 10; }
 
