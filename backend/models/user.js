@@ -36,6 +36,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: "Europe/Berlin (CET)",
     },
+    privacyAcceptedAt: { type: Date, default: null },
     whisperEnabled: {
       type: Boolean,
       default: true,

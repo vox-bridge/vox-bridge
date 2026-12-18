@@ -1,0 +1,28 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/forms";
+@custom-variant dark (&:where(.dark, .dark *));
+@source "../../frontend";
+
+@theme {
+  --color-surface: var(--bg-surface);
+  --color-surface-lowest: var(--bg-surface-lowest);
+  --color-surface-container-lowest: var(--bg-surface-lowest);
+  --color-surface-container-low: var(--bg-surface-low);
+  --color-surface-container: var(--bg-surface-container);
+  --color-surface-container-high: var(--bg-surface-high);
+  --color-surface-container-highest: var(--bg-surface-highest);
+  --color-on-surface: var(--text-primary);
+  --color-on-surface-variant: var(--text-muted);
+  --color-primary-container: var(--accent-blue);
+  --color-secondary-container: var(--accent-blue-hover);
+  --color-primary: var(--accent-blue-text);
+  --color-error: #ef4444;
+  --color-outline: var(--text-muted);
+  --color-outline-variant: #94a3b8;
+  --color-tertiary: #ea580c;
+  --font-sans: Inter, sans-serif;
+  --font-display: "Plus Jakarta Sans", sans-serif;
+}
+
+@utility border-theme { border-color: var(--border-subtle); }
+@utility border-theme-strong { border-color: var(--border-strong); }

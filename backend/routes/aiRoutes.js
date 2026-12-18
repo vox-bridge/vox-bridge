@@ -156,14 +156,15 @@ router.post("/whisper", protect, async (req, res) => {
 
     const whisperCap = Math.max(1, Number(process.env.MAX_WHISPERS_PER_USER_SESSION) || 25);
     const ownCueCount = (session.aiCues || []).filter((cue) => String(cue.user) === String(req.user._id)).length;
-    if (ownCueCount >= whisperCap) return res.status(429).json({ message: "You've reached the hint limit for this session. Keep practicing and review your saved cues afterward." });
+    if (ownCueCount >= whisperCap) return res.status(429).json({ message: "You reached the AI hint limit for this session.", code: "WHISPER_CAP_REACHED", limitReached: true });
 
     const cleanUtterance = String(utterance).trim().slice(0, 500);
     const activeTarget = String(targetLanguage || session.targetLanguage).trim();
     const phaseStart = new Date(session.timeline?.warmupStartAt || session.utcStart).getTime();
     const phaseElapsed = Math.max(0, Date.now() - phaseStart);
     const phaseDuration = Number(session.timeline?.phaseDurationSeconds || 900) * 1000;
-    const phase = phaseElapsed < phaseDuration ? "warmup" : phaseElapsed < phaseDuration + 10000 ? "countdown1" : phaseElapsed < phaseDuration * 2 + 10000 ? "round1" : phaseElapsed < phaseDuration * 2 + 20000 ? "countdown2" : "round2";
+    const round2At = new Date(session.timeline?.round2StartAt || phaseStart + phaseDuration * 2).getTime();
+    const phase = phaseElapsed < phaseDuration ? "warmup" : Date.now() < round2At ? "round1" : Date.now() < new Date(session.timeline?.goodbyeStartAt || round2At + phaseDuration).getTime() ? "round2" : "goodbye";
     const permittedTarget = phase === "round2" && session.mode === "exchange" ? req.user.knownLanguage : session.targetLanguage;
     if (activeTarget.split("(")[0].trim().toLowerCase() !== String(permittedTarget || "").split("(")[0].trim().toLowerCase()) return res.status(400).json({ message: "Hints are available for the language assigned to this session phase." });
     const userKnown = String(req.user.knownLanguage || "English").trim();

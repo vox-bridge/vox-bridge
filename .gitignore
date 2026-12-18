@@ -1,9 +1,13 @@
 backend/.env
+.env.*
+!.env.example
+!backend/.env.example
 node_modules/
 .env
 .DS_Store
 Thumbs.db
 dist/
 coverage/
+*.log
 documentation/
 frontend/assets/

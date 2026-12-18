@@ -9,39 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="tailwind.css" />
   <link rel="stylesheet" href="styles.css" />
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script>
-    window.tailwind = window.tailwind || {};
-    window.tailwind.config = {
-      darkMode: "class",
-      theme: {
-        extend: {
-          colors: {
-            surface: "var(--bg-surface)",
-            "surface-container-lowest": "var(--bg-surface-lowest)",
-            "surface-container-low": "var(--bg-surface-low)",
-            "surface-container": "var(--bg-surface-container)",
-            "surface-container-high": "var(--bg-surface-high)",
-            "on-surface": "var(--text-primary)",
-            "on-surface-variant": "var(--text-muted)",
-            "primary-container": "var(--accent-blue)",
-            "secondary-container": "var(--accent-blue-hover)",
-            primary: "var(--accent-blue-text)",
-            error: "#ef4444",
-          },
-          borderColor: {
-            theme: "var(--border-subtle)",
-            "theme-strong": "var(--border-strong)",
-          },
-          fontFamily: {
-            sans: ["Inter", "sans-serif"],
-            display: ["Plus Jakarta Sans", "sans-serif"],
-          },
-        },
-      },
-    };
-  </script>
 </head>
 <body class="bg-surface font-sans text-on-surface antialiased selection:bg-primary-container selection:text-white min-h-screen flex flex-col justify-between">
 
@@ -239,6 +208,7 @@
         <a href="index.html" class="hover:text-on-surface">Home</a>
         <a href="dashboard.html" class="hover:text-on-surface">Dashboard</a>
         <a href="account.html" class="hover:text-on-surface">Account</a>
+        <a href="privacy.html" class="hover:text-on-surface">Privacy</a>
       </div>
     </div>
   </footer>

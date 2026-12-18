@@ -6,6 +6,7 @@ const { protect } = require("../middleware/authMiddleware");
 const { authLimiter } = require("../middleware/rateLimiter");
 
 const router = express.Router();
+const getAuthCookieOptions = () => ({ httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: process.env.COOKIE_SAMESITE || "lax", path: "/" });
 
 const sendTokenCookie = (res, userId) => {
   const token = jwt.sign({ id: userId }, process.env.JWT_SECRET, {
@@ -13,9 +14,7 @@ const sendTokenCookie = (res, userId) => {
   });
 
   res.cookie("vb_token", token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    ...getAuthCookieOptions(),
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
 };
@@ -23,7 +22,9 @@ const sendTokenCookie = (res, userId) => {
 // POST /api/auth/register
 router.post("/register", authLimiter, async (req, res) => {
   try {
-    const { name, email, password, knownLanguage, targetLanguage, timezone } = req.body;
+    const { name, email, password, knownLanguage, targetLanguage, timezone, privacyAccepted } = req.body;
+
+    if (privacyAccepted !== true) return res.status(400).json({ message: "Please accept the Beta Privacy Notice to create an account." });
 
     if (!name || !email || !password) {
       return res.status(400).json({ message: "Name, email, and password are required." });
@@ -47,6 +48,7 @@ router.post("/register", authLimiter, async (req, res) => {
       knownLanguage,
       targetLanguage,
       timezone,
+      privacyAcceptedAt: new Date(),
     });
 
     sendTokenCookie(res, user._id);
@@ -102,11 +104,7 @@ router.post("/login", authLimiter, async (req, res) => {
 });
 
 router.post("/logout", (req, res) => {
-  res.clearCookie("vb_token", {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-  });
+  res.clearCookie("vb_token", getAuthCookieOptions());
   res.json({ message: "Logged out successfully." });
 });
 

@@ -204,6 +204,7 @@ window.handleRegisterFormSubmit = async function (e) {
   const knownLanguage = document.getElementById("regKnownLang")?.value || "English";
   const targetLanguage = document.getElementById("regTargetLang")?.value || "German (Deutsch)";
   const timezone = document.getElementById("regTimezone")?.value || "Europe/Berlin (CET)";
+  const privacyAccepted = document.getElementById("privacyAccepted")?.checked === true;
   const btn = document.getElementById("registerSubmitBtn");
 
   if (!name || !email || !password) {
@@ -214,6 +215,7 @@ window.handleRegisterFormSubmit = async function (e) {
     showAuthError("Password must be at least 6 characters long.");
     return;
   }
+  if (!privacyAccepted) { showAuthError("Please accept the Beta Privacy Notice to create an account."); return; }
 
   try {
     if (btn) {
@@ -227,6 +229,7 @@ window.handleRegisterFormSubmit = async function (e) {
       knownLanguage,
       targetLanguage,
       timezone,
+      privacyAccepted,
     });
     window.location.replace("dashboard.html");
   } catch (err) {

@@ -1,10 +1,9 @@
 (function () {
-  const ICE_SERVERS = {
-    iceServers: [
+  const GOOGLE_ICE_SERVERS = [
       { urls: "stun:stun.l.google.com:19302" },
       { urls: "stun:stun1.l.google.com:19302" },
-    ],
-  };
+  ];
+  let iceServers = GOOGLE_ICE_SERVERS;
 
   let socket = null;
   let peerConnection = null;
@@ -259,10 +258,8 @@
         if (sessionCueCount >= 25) disableWhisperCap();
       }
     } catch (err) {
-      if (mode === "manual") {
-        if (err.status === 429 || /hint limit/i.test(err.message || "")) disableWhisperCap();
-        showBanner(err.message || "Could not fetch AI whisper hint.", "error");
-      }
+      if (err.status === 429 || /hint limit/i.test(err.message || "")) disableWhisperCap();
+      else if (mode === "manual") showBanner(err.message || "Could not fetch AI whisper hint.", "error");
     } finally {
       whisperInFlight = false;
       if (mode === "manual" && btn) {
@@ -273,7 +270,8 @@
     }
   }
 
-  function disableWhisperCap() { whisperCapReached = true; const btn = document.getElementById("manualWhisperBtn"); if (btn) { btn.disabled = true; btn.textContent = "Hint limit reached"; } const status = document.getElementById("whisperStatusText"); if (status) status.textContent = "You've reached the private hint limit for this session."; }
+  function disableWhisperCap() { whisperCapReached = true; autoWhisperEnabled = false; const btn = document.getElementById("manualWhisperBtn"); if (btn) { btn.disabled = true; btn.textContent = "Hint limit reached"; } const status = document.getElementById("whisperStatusText"); if (status) status.textContent = "You've reached the private hint limit for this session."; }
+  async function loadIceServers() { try { const result = await window.apiFetch("/rtc/ice-servers"); if (Array.isArray(result.iceServers) && result.iceServers.length) iceServers = result.iceServers; } catch { iceServers = GOOGLE_ICE_SERVERS; } }
 
   function clearPauseTimer() {
     if (pauseTimer) {
@@ -448,10 +446,10 @@
     return new Promise((resolve, reject) => {
       if (typeof window.io === "function") return resolve();
       const script = document.createElement("script");
-      script.src = `http://${window.location.hostname}:5000/socket.io/socket.io.js`;
+      script.src = window.location.port === "5500" ? `http://${window.location.hostname}:5000/socket.io/socket.io.js` : "/socket.io/socket.io.js";
       script.onload = () => resolve();
       script.onerror = () =>
-        reject(new Error("Could not reach Socket.io server on port 5000."));
+        reject(new Error("Could not load the Socket.io client."));
       document.head.appendChild(script);
     });
   }
@@ -596,7 +594,7 @@
 
   function createPeerConnection(isOfferer = false) {
     closePeerConnection();
-    const pc = new RTCPeerConnection(ICE_SERVERS);
+    const pc = new RTCPeerConnection({ iceServers, iceCandidatePoolSize: 2 });
     peerConnection = pc;
 
     if (localStream) {
@@ -734,7 +732,7 @@
           if (state.phase === "complete" && !callEnded) finalizeCallUI("The speaking session is complete.");
         }
         const remaining = Math.max(0, Math.ceil((new Date(state.phaseEndsAt).getTime() - Date.now()) / 1000));
-        const phaseLabel = state.phase === "warmup" ? "Warmup" : state.phase === "countdown1" ? "Round 1 countdown" : state.phase === "round1" ? `Round 1 • ${state.topic || "Free conversation"}` : state.phase === "countdown2" ? "Round 2 countdown" : state.phase === "round2" ? `Round 2 • ${state.topic || "New topic"}` : "Complete";
+        const phaseLabel = state.phase === "warmup" ? "Warm-up" : state.phase === "round1" ? `Call • ${state.topic || "Topic 1"}` : state.phase === "round2" ? `Call • ${state.topic || "Topic 2"}` : state.phase === "goodbye" ? "Goodbye" : "Complete";
         if (meta) meta.textContent = `${phaseLabel} • ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")} • ${getTargetLanguage()}`;
       }).catch(() => { if (meta) meta.textContent = "Reconnecting to session clock…"; });
     };
@@ -757,9 +755,9 @@
   }
 
   function connectSignaling() {
-    socket = window.io(`http://${window.location.hostname}:5000`, {
+    socket = window.location.port === "5500" ? window.io(`http://${window.location.hostname}:5000`, {
       withCredentials: true,
-    });
+    }) : window.io({ withCredentials: true });
 
     socket.on("connect", () => {
       socket.emit("join-room", { sessionId });
@@ -776,6 +774,7 @@
     });
 
     socket.on("room-joined", ({ peerCount }) => {
+      hideBanner();
       if (peerCount >= 1) {
         setConnectionStatus("connecting", "Partner here — connecting voice...");
         setPartnerBadge("Connecting...", false);
@@ -787,6 +786,7 @@
 
     socket.on("peer-joined", async ({ name }) => {
       try {
+        hideBanner();
         setConnectionStatus("connecting", `${name || "Partner"} joined — connecting...`);
         setPartnerBadge("Connecting...", false);
         const pc = createPeerConnection(true);
@@ -974,7 +974,12 @@
   };
 
   window.endLiveCall = function () {
-    window.leaveLiveRoom();
+    if (callEnded) return;
+    if (!socket || !sessionId) { finalizeCallUI("You ended the call."); return; }
+    socket.timeout(5000).emit("end-call", { sessionId, durationSeconds: callSeconds }, (error, result) => {
+      if (error || !result?.ok) showBanner(result?.message || "Saving the call ending…", "warn");
+      finalizeCallUI("You ended the call.");
+    });
   };
 
   window.leaveLiveRoom = function () {
@@ -1041,7 +1046,7 @@
         return;
       }
 
-      await Promise.all([requestMicrophone(), loadSocketIoClient()]);
+      await Promise.all([requestMicrophone(), loadSocketIoClient(), loadIceServers()]);
       startWaveformLoop();
       connectSignaling();
     } catch (err) {
