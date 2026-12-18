@@ -14,6 +14,9 @@ function formatUserProfile(user) {
     timezone: user.timezone || "Europe/Berlin (CET)",
     whisperEnabled: user.whisperEnabled !== false,
     autoRecapEnabled: user.autoRecapEnabled !== false,
+    targetLevel: user.targetLevel || "B1",
+    allowHigherLevel: user.allowHigherLevel === true,
+    allowLowerLevel: user.allowLowerLevel === true,
   };
 }
 
@@ -21,7 +24,7 @@ function formatUserProfile(user) {
 router.get("/", protect, async (req, res) => {
   try {
     const user = await User.findById(req.user._id).select(
-      "name email knownLanguage targetLanguage timezone whisperEnabled autoRecapEnabled"
+      "name email knownLanguage targetLanguage timezone whisperEnabled autoRecapEnabled targetLevel allowHigherLevel allowLowerLevel"
     );
     if (!user) {
       return res.status(404).json({ message: "User not found." });
@@ -44,6 +47,9 @@ router.patch("/", protect, async (req, res) => {
       timezone,
       whisperEnabled,
       autoRecapEnabled,
+      targetLevel,
+      allowHigherLevel,
+      allowLowerLevel,
     } = req.body || {};
 
     if (typeof name === "string") {
@@ -75,6 +81,12 @@ router.patch("/", protect, async (req, res) => {
     if (typeof autoRecapEnabled === "boolean") {
       updates.autoRecapEnabled = autoRecapEnabled;
     }
+    if (targetLevel !== undefined) {
+      if (!["A1", "A2", "B1", "B2", "C1", "C2"].includes(targetLevel)) return res.status(400).json({ message: "Choose a valid CEFR level." });
+      updates.targetLevel = targetLevel;
+    }
+    if (typeof allowHigherLevel === "boolean") updates.allowHigherLevel = allowHigherLevel;
+    if (typeof allowLowerLevel === "boolean") updates.allowLowerLevel = allowLowerLevel;
 
     if (Object.keys(updates).length === 0) {
       return res.status(400).json({ message: "No valid settings provided." });
@@ -85,7 +97,7 @@ router.patch("/", protect, async (req, res) => {
       { $set: updates },
       { new: true, runValidators: true }
     ).select(
-      "name email knownLanguage targetLanguage timezone whisperEnabled autoRecapEnabled"
+      "name email knownLanguage targetLanguage timezone whisperEnabled autoRecapEnabled targetLevel allowHigherLevel allowLowerLevel"
     );
 
     res.json({

@@ -35,6 +35,11 @@
   let pauseTimer = null;
   let latestUtterance = "";
   let lastCueUtterance = "";
+  let roomClock = null;
+  let roomStateTimer = null;
+  let whisperCapReached = false;
+  let activeSpeakingPhase = "warmup";
+  let roomOpensAt = null;
 
   function escapeHtml(value) {
     return String(value ?? "")
@@ -54,6 +59,7 @@
   }
 
   function getTargetLanguage() {
+    if (activeSpeakingPhase === "round2" && sessionData?.mode === "exchange") return userProfile?.knownLanguage || "English";
     if (sessionData?.mode === "peer") return sessionData.targetLanguage;
     return userProfile?.targetLanguage || sessionData?.targetLanguage || "German (Deutsch)";
   }
@@ -210,6 +216,10 @@
     const clean = String(text || "").trim();
     if (!clean || !sessionId || callEnded) return;
     try {
+      const activeLanguage = getTargetLanguage().toLowerCase();
+      const sentence = clean.toLowerCase();
+      if (activeLanguage.includes("german") && /\b(the|and|is|are|what|because|with)\b/.test(sentence)) return;
+      if (activeLanguage.includes("english") && /\b(und|der|die|das|ist|nicht|weil)\b/.test(sentence)) return;
       await window.apiFetch(`/sessions/${sessionId}/transcript`, {
         method: "POST",
         body: JSON.stringify({ text: clean }),
@@ -245,20 +255,25 @@
       });
       if (data?.cue) {
         renderWhisperCue(data.cue, data.source);
+        const sessionCueCount = (sessionData?.aiCues || []).filter((c) => String(c.user) === String(window.currentUser.id || window.currentUser._id)).length + 1;
+        if (sessionCueCount >= 25) disableWhisperCap();
       }
     } catch (err) {
       if (mode === "manual") {
+        if (err.status === 429 || /hint limit/i.test(err.message || "")) disableWhisperCap();
         showBanner(err.message || "Could not fetch AI whisper hint.", "error");
       }
     } finally {
       whisperInFlight = false;
       if (mode === "manual" && btn) {
-        btn.disabled = false;
-        btn.innerHTML = `<span class="material-symbols-outlined text-[16px]">auto_awesome</span><span>Get Hint</span>`;
+        btn.disabled = whisperCapReached;
+        btn.innerHTML = whisperCapReached ? "Hint limit reached" : `<span class="material-symbols-outlined text-[16px]">auto_awesome</span><span>Get Hint</span>`;
       }
       updateWhisperToggleUI();
     }
   }
+
+  function disableWhisperCap() { whisperCapReached = true; const btn = document.getElementById("manualWhisperBtn"); if (btn) { btn.disabled = true; btn.textContent = "Hint limit reached"; } const status = document.getElementById("whisperStatusText"); if (status) status.textContent = "You've reached the private hint limit for this session."; }
 
   function clearPauseTimer() {
     if (pauseTimer) {
@@ -314,8 +329,16 @@
         let interim = "";
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const transcript = event.results[i][0]?.transcript || "";
+          const cleanTranscript = transcript.trim();
+          const target = getTargetLanguage().toLowerCase();
+          const looksWrongLanguage = target.includes("german")
+            ? /\b(the|and|is|are|what|because|with)\b/i.test(cleanTranscript)
+            : target.includes("english")
+              ? /\b(und|der|die|das|ist|nicht|weil)\b/i.test(cleanTranscript)
+              : false;
+          if (looksWrongLanguage) continue;
           if (event.results[i].isFinal) {
-            latestUtterance = transcript.trim();
+            latestUtterance = cleanTranscript;
             saveTranscriptSnippet(latestUtterance);
           } else {
             interim += transcript;
@@ -406,7 +429,7 @@
   function startCallTimer() {
     if (callTimerInterval) return;
     callTimerInterval = setInterval(() => {
-      callSeconds++;
+      callSeconds = Math.max(callSeconds, Math.floor((Date.now() - new Date(sessionData?.timeline?.warmupStartAt || sessionData?.utcStart || Date.now()).getTime()) / 1000));
       const mins = String(Math.floor(callSeconds / 60)).padStart(2, "0");
       const secs = String(callSeconds % 60).padStart(2, "0");
       const el = document.getElementById("roomCallTimer");
@@ -662,6 +685,8 @@
 
     if (titleEl) titleEl.textContent = `${session.targetLanguage} — ${modeLabel}`;
     if (metaEl) metaEl.textContent = `Scheduled slot: ${session.slotLabel}`;
+    roomOpensAt = new Date(session.timeline?.warmupStartAt || new Date(session.utcStart).getTime() - 15 * 60 * 1000);
+    renderSessionTimeline(session);
     if (codeBadge) codeBadge.textContent = `#${session.roomCode}`;
     if (partnerNameEl) {
       partnerNameEl.textContent = partnerInfo ? partnerInfo.name : "Matched Partner";
@@ -677,6 +702,43 @@
     (session.aiCues || [])
       .filter((c) => !c.user || String(c.user) === myId)
       .forEach((c) => renderWhisperCue(c, "saved"));
+  }
+
+  function renderSessionTimeline(session) {
+    const meta = document.getElementById("roomSessionMeta");
+    const timeline = session.timeline || {};
+    const starts = new Date(timeline.warmupStartAt || session.utcStart).getTime();
+    const phaseSeconds = Number(timeline.phaseDurationSeconds) || 900;
+    const r1 = new Date(timeline.round1StartAt || starts + phaseSeconds * 1000).getTime();
+    const r2 = new Date(timeline.round2StartAt || r1 + phaseSeconds * 1000 + 10000).getTime();
+    const end = new Date(timeline.endAt || r2 + phaseSeconds * 1000 + 10000).getTime();
+    const showCountdown = (label, nextPhase) => {
+      let remaining = 10;
+      showBanner(`${label} begins in 10 seconds.`, "info");
+      const countdown = setInterval(() => {
+        remaining -= 1;
+        if (remaining <= 0) { clearInterval(countdown); hideBanner(); activeSpeakingPhase = nextPhase; if (recognition) { stopSpeechRecognition(); startSpeechRecognition(); } }
+        else showBanner(`${label} begins in ${remaining} seconds.`, "info");
+      }, 1000);
+    };
+    const tick = () => {
+      const now = Date.now();
+      if (now < starts) { const left = Math.ceil((starts - now) / 1000); if (meta) meta.textContent = `Room opens in ${Math.floor(left / 60)}m ${left % 60}s`; return; }
+      const leavePanel = document.getElementById("scheduledLeavePanel"); if (leavePanel) leavePanel.classList.add("hidden");
+      window.apiFetch(`/sessions/${sessionId}/phase`, { method: "POST", body: "{}" }).then((state) => {
+        const effectivePhase = state.phase.startsWith("countdown") ? (state.phase === "countdown1" ? "round1" : "round2") : state.phase;
+        if (state.phase.startsWith("countdown") && activeSpeakingPhase !== effectivePhase) { activeSpeakingPhase = effectivePhase; showCountdown(`${state.phase === "countdown1" ? "Round 1" : "Round 2"}: ${state.topic || "Free conversation"}`, effectivePhase); }
+        if (!state.phase.startsWith("countdown") && effectivePhase !== activeSpeakingPhase) {
+          activeSpeakingPhase = effectivePhase;
+          if (recognition) { stopSpeechRecognition(); startSpeechRecognition(); }
+          if (state.phase === "complete" && !callEnded) finalizeCallUI("The speaking session is complete.");
+        }
+        const remaining = Math.max(0, Math.ceil((new Date(state.phaseEndsAt).getTime() - Date.now()) / 1000));
+        const phaseLabel = state.phase === "warmup" ? "Warmup" : state.phase === "countdown1" ? "Round 1 countdown" : state.phase === "round1" ? `Round 1 • ${state.topic || "Free conversation"}` : state.phase === "countdown2" ? "Round 2 countdown" : state.phase === "round2" ? `Round 2 • ${state.topic || "New topic"}` : "Complete";
+        if (meta) meta.textContent = `${phaseLabel} • ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")} • ${getTargetLanguage()}`;
+      }).catch(() => { if (meta) meta.textContent = "Reconnecting to session clock…"; });
+    };
+    tick(); roomStateTimer = setInterval(tick, 1000);
   }
 
   async function loadUserPreferences() {
@@ -791,10 +853,11 @@
     socket.on("peer-left", ({ name }) => {
       if (callEnded) return;
       closePeerConnection();
-      setConnectionStatus("waiting", `${name || "Partner"} left — waiting to reconnect...`);
-      setPartnerBadge("Left room", false);
+      setConnectionStatus("waiting", `${name || "Partner"} left temporarily — you can keep the room open.`);
+      setPartnerBadge(`${name || "Partner"} left`, false);
       const micLabel = document.getElementById("roomPartnerMicLabel");
       if (micLabel) micLabel.textContent = "Peer audio stream idle";
+      showBanner(`${name || "Your partner"} left temporarily. This session is still active; they can rejoin from the dashboard.`, "warn");
     });
 
     socket.on("call-ended", ({ byName }) => {
@@ -805,6 +868,7 @@
   async function finalizeCallUI(reasonText) {
     if (callEnded) return;
     callEnded = true;
+    if (roomStateTimer) { clearInterval(roomStateTimer); roomStateTimer = null; }
     stopCallTimer();
     stopSpeechRecognition();
     closePeerConnection();
@@ -910,14 +974,34 @@
   };
 
   window.endLiveCall = function () {
-    if (callEnded) {
-      window.location.href = "dashboard.html";
-      return;
+    window.leaveLiveRoom();
+  };
+
+  window.leaveLiveRoom = function () {
+    if (callEnded) { window.location.href = "dashboard.html"; return; }
+    if (socket) {
+      socket.emit("leave-room", { sessionId });
+      socket.disconnect();
+      socket = null;
     }
-    if (socket && sessionId) {
-      socket.emit("end-call", { sessionId, durationSeconds: callSeconds });
-    }
-    finalizeCallUI("Call ended cleanly.");
+    callEnded = true;
+    if (roomStateTimer) { clearInterval(roomStateTimer); roomStateTimer = null; }
+    stopCallTimer();
+    stopSpeechRecognition();
+    closePeerConnection();
+    stopWaveformLoop();
+    if (localStream) { localStream.getTracks().forEach((track) => track.stop()); localStream = null; }
+    window.location.href = "dashboard.html";
+  };
+
+  window.leaveScheduledRoom = function () {
+    if (roomOpensAt && Date.now() >= roomOpensAt.getTime()) return;
+    stopSpeechRecognition();
+    if (localStream) { localStream.getTracks().forEach((track) => track.stop()); localStream = null; }
+    if (socket) { socket.disconnect(); socket = null; }
+    closePeerConnection();
+    stopWaveformLoop();
+    window.location.href = "dashboard.html";
   };
 
   window.addEventListener("beforeunload", () => {
@@ -950,6 +1034,12 @@
       const data = await window.apiFetch(`/sessions/${sessionId}/authorize`);
       sessionData = data.session;
       hydrateSessionUI(sessionData);
+
+      if (roomOpensAt && Date.now() < roomOpensAt.getTime()) {
+        const leavePanel = document.getElementById("scheduledLeavePanel"); if (leavePanel) leavePanel.classList.remove("hidden");
+        setConnectionStatus("waiting", "Scheduled — you can leave and return later");
+        return;
+      }
 
       await Promise.all([requestMicrophone(), loadSocketIoClient()]);
       startWaveformLoop();

@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>(function(){var t="light";try{t=localStorage.getItem("voxbridge-theme")||localStorage.getItem("theme")||"light"}catch(e){}var d=document.documentElement;d.classList.toggle("dark",t==="dark");d.setAttribute("data-theme",t==="dark"?"dark":"light");d.style.backgroundColor=t==="dark"?"#07080b":"#fafafa";d.style.colorScheme=t==="dark"?"dark":"light"})();</script>
   <title>VoxBridge — Stop Texting. Start Speaking.</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -54,7 +55,7 @@
   <header class="fixed top-0 left-0 right-0 z-50 backdrop-blur-xl border-b border-theme" style="background-color: var(--bg-header);">
     <div class="h-20 w-full max-w-7xl mx-auto px-6 lg:px-8 flex items-center justify-between">
       <a class="flex items-center gap-3 group" href="index.html">
-        <img alt="VoxBridge Logo" data-brand-logo class="h-11 w-13 transition-transform duration-300 group-hover:scale-105" src="assets/logo-light.png" />
+        <img alt="VoxBridge Logo" data-brand-logo data-dual-logo="true" class="h-11 w-13 transition-transform duration-300 group-hover:scale-105 dark:hidden" src="assets/logo-light.png" /><img alt="VoxBridge Logo" data-brand-logo data-dual-logo="true" class="hidden h-11 w-13 transition-transform duration-300 group-hover:scale-105 dark:block" src="assets/logo-dark.png" />
         <div class="flex items-center gap-2">
           <span class="font-display text-xl text-on-surface font-extrabold tracking-tight">VoxBridge</span>
           <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-primary-container/15 text-primary border border-primary-container/25">Beta</span>
@@ -592,12 +593,11 @@
                   </div>
                 </div>
 
-                <!-- Map Aspect-Ratio Container calibrated to world-map.png -->
-                <div class="relative w-full aspect-[16/10] select-none flex items-center justify-center">
-                  <img src="assets/world-map.png" alt="World Time Zone Map" class="w-full h-full object-contain world-map-asset pointer-events-none" />
+                <div class="relative w-full aspect-[16/10] select-none">
+                  <svg id="projectedWorldMap" class="w-full h-full" viewBox="0 0 960 600" role="img" aria-label="Projected world map with language partner city hubs"></svg>
 
                   <!-- PIN 1: NEW YORK (EST — US East Coast) -->
-                  <button type="button" onclick="window.setTimezoneBase('America/New_York')" style="left: 29.8%; top: 43.2%;" class="map-pin group cursor-pointer focus:outline-none" title="Set New York (EST) as base">
+                  <button type="button" data-map-city="New York" onclick="window.setTimezoneBase('America/New_York')" class="map-pin group cursor-pointer focus:outline-none" title="Set New York (EST) as base">
                     <span class="relative flex items-center justify-center w-3.5 h-3.5">
                       <span id="pinRadarNyc" class="map-pin-radar absolute inset-0 rounded-full bg-emerald-500/50"></span>
                       <span id="pinDotNyc" class="relative block w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white shadow-md"></span>
@@ -609,7 +609,7 @@
                   </button>
 
                   <!-- PIN 2: SÃO PAULO (BRT — Southeast Brazil Coast) -->
-                  <div style="left: 37.3%; top: 69.8%;" class="map-pin group">
+                  <div data-map-city="São Paulo" class="map-pin group">
                     <span class="relative flex items-center justify-center w-3.5 h-3.5">
                       <span id="pinRadarSp" class="map-pin-radar absolute inset-0 rounded-full bg-emerald-500/50"></span>
                       <span id="pinDotSp" class="relative block w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white shadow-md"></span>
@@ -621,7 +621,7 @@
                   </div>
 
                   <!-- PIN 3: BERLIN (CET — Central Europe) -->
-                  <button type="button" onclick="window.setTimezoneBase('Europe/Berlin')" style="left: 51.8%; top: 36.2%;" class="map-pin group cursor-pointer focus:outline-none" title="Set Berlin (CET) as base">
+                  <button type="button" data-map-city="Berlin" onclick="window.setTimezoneBase('Europe/Berlin')" class="map-pin group cursor-pointer focus:outline-none" title="Set Berlin (CET) as base">
                     <span class="relative flex items-center justify-center w-4 h-4">
                       <span id="pinRadarBerlin" class="map-pin-radar absolute inset-0 rounded-full bg-blue-500/60"></span>
                       <span id="pinDotBerlin" class="relative block w-4 h-4 rounded-full bg-blue-600 border-2 border-white shadow-lg"></span>
@@ -633,7 +633,7 @@
                   </button>
 
                   <!-- PIN 4: TOKYO (JST — Honshu Island, Japan) -->
-                  <button type="button" onclick="window.setTimezoneBase('Asia/Tokyo')" style="left: 82.8%; top: 44.6%;" class="map-pin group cursor-pointer focus:outline-none" title="Set Tokyo (JST) as base">
+                  <button type="button" data-map-city="Tokyo" onclick="window.setTimezoneBase('Asia/Tokyo')" class="map-pin group cursor-pointer focus:outline-none" title="Set Tokyo (JST) as base">
                     <span class="relative flex items-center justify-center w-3.5 h-3.5">
                       <span id="pinRadarTokyo" class="map-pin-radar absolute inset-0 rounded-full bg-emerald-500/50"></span>
                       <span id="pinDotTokyo" class="relative block w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white shadow-md"></span>
@@ -670,6 +670,11 @@
   <script src="js/api.js"></script>
   <script src="js/auth.js"></script>
   <script src="app.js"></script>
+  <script type="module">
+    const cities=[{name:"New York",coords:[-74.006,40.7128]},{name:"São Paulo",coords:[-46.6333,-23.5505]},{name:"Berlin",coords:[13.405,52.52]},{name:"Tokyo",coords:[139.6917,35.6895]}];
+    const svg=document.getElementById("projectedWorldMap");
+    try { const [d3,topo,world]=await Promise.all([import("https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/+esm"),import("https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/+esm"),fetch("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json").then(r=>{if(!r.ok)throw Error("map data unavailable");return r.json()})]); const projection=d3.geoNaturalEarth1().fitExtent([[12,12],[948,588]],{type:"Sphere"}); const path=d3.geoPath(projection); const land=topo.feature(world,world.objects.countries); const landPath=document.createElementNS("http://www.w3.org/2000/svg","path");landPath.setAttribute("d",path(land));landPath.setAttribute("class","map-land");svg.append(landPath); const arcs=[[-74.006,40.7128,13.405,52.52],[13.405,52.52,139.6917,35.6895]]; arcs.forEach(a=>{const p=document.createElementNS("http://www.w3.org/2000/svg","path");p.setAttribute("d",path({type:"LineString",coordinates:[[a[0],a[1]],[a[2],a[3]]]}));p.setAttribute("class","map-arc");svg.append(p)}); for(const city of cities){const [x,y]=projection(city.coords);const g=document.createElementNS("http://www.w3.org/2000/svg","g");g.setAttribute("class","map-city");g.setAttribute("transform",`translate(${x},${y})`);g.innerHTML='<circle r="3"/><title>'+city.name+'</title>';svg.append(g);const pin=document.querySelector(`[data-map-city="${city.name}"]`);if(pin){pin.style.left=(x/960*100)+"%";pin.style.top=(y/600*100)+"%"}} } catch(e) { if(svg) svg.innerHTML='<text x="50%" y="50%" text-anchor="middle" fill="currentColor">Live map unavailable</text>'; }
+  </script>
   <script src="js/demo-stage.js"></script>
 </body>
 </html>

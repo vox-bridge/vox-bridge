@@ -155,6 +155,24 @@ io.on("connection", (socket) => {
         return;
       }
 
+      const bypassGate = process.env.BYPASS_ROOM_TIME_GATE === "true";
+      const gateAt = new Date(new Date(session.utcStart).getTime() - 15 * 60 * 1000);
+      if (!bypassGate && session.status !== "active" && Date.now() < gateAt.getTime()) {
+        socket.emit("room-error", { message: `Your room opens in ${Math.ceil((gateAt.getTime() - Date.now()) / 60000)} minutes.` });
+        return;
+      }
+
+      if (session.status === "scheduled" && Date.now() >= new Date(session.timeline?.warmupStartAt || session.utcStart).getTime()) {
+        session.status = "active";
+        await session.save();
+      }
+
+      const currentSockets = await io.in(String(session._id)).fetchSockets();
+      const otherUsers = new Set(currentSockets.filter((item) => item.data.userId !== socket.data.userId).map((item) => item.data.userId));
+      if (otherUsers.size >= 1 && session.status === "scheduled") { session.status = "active"; await session.save(); }
+      const timelineNow = Date.now();
+      if (timelineNow >= new Date(session.timeline?.endAt || Infinity).getTime()) { socket.emit("room-error", { message: "This speaking session has ended." }); return; }
+
       const roomId = String(session._id);
 
       // Clean up any stale tab belonging to the same user in this room
@@ -233,6 +251,11 @@ io.on("connection", (socket) => {
     if (!isInRoom(sessionId)) return;
     const roomId = String(sessionId);
     try {
+      const currentSession = await Session.findById(roomId);
+      if (!currentSession || !currentSession.timeline?.endAt || Date.now() < new Date(currentSession.timeline.endAt).getTime()) {
+        socket.emit("room-error", { message: "This session is still in progress. Choose Leave Temporarily to leave and rejoin later." });
+        return;
+      }
       const update = {
         status: "completed",
         endedAt: new Date(),
@@ -265,6 +288,18 @@ io.on("connection", (socket) => {
       console.error("Failed to mark session completed:", err);
     }
     socket.to(roomId).emit("call-ended", { byName: socket.user.name });
+    socket.leave(roomId);
+    socket.data.sessionId = null;
+  });
+
+  socket.on("leave-room", ({ sessionId } = {}) => {
+    if (!isInRoom(sessionId)) return;
+    const roomId = String(sessionId);
+    socket.to(roomId).emit("peer-left", {
+      userId: socket.data.userId,
+      name: socket.user.name,
+      temporary: true,
+    });
     socket.leave(roomId);
     socket.data.sessionId = null;
   });

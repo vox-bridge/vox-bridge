@@ -16,6 +16,16 @@ const sessionSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    levelSummary: { type: String, default: "" },
+    round1Topic: { type: String, default: "" },
+    round2Topic: { type: String, default: "" },
+    timeline: {
+      warmupStartAt: Date,
+      round1StartAt: Date,
+      round2StartAt: Date,
+      endAt: Date,
+      phaseDurationSeconds: { type: Number, default: 900 },
+    },
     utcStart: {
       type: Date,
       required: true,

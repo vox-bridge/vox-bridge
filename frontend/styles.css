@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --bg-surface: #fafafa;
   --bg-surface-lowest: #ffffff;
   --bg-surface-low: #f4f4f6;
@@ -18,6 +19,7 @@
 }
 
 html.dark {
+  color-scheme: dark;
   --bg-surface: #07080b;
   --bg-surface-lowest: #0c0e14;
   --bg-surface-low: #11141d;
@@ -34,6 +36,22 @@ html.dark {
   --border-subtle: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.16);
   --shadow-studio: 0 25px 60px -15px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: vb-page-out 200ms ease-out both; }
+::view-transition-new(root) { animation: vb-page-in 220ms ease-out both; }
+@keyframes vb-page-out { to { opacity: 0; transform: translateY(-4px); } }
+@keyframes vb-page-in { from { opacity: 0; transform: translateY(4px); } }
+header.fixed { view-transition-name: vb-header; }
+::view-transition-old(vb-header), ::view-transition-new(vb-header) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  *, *::before, *::after { scroll-behavior: auto !important; }
+  .map-pin-radar, .animate-pulse-ring, .animate-toast-in { animation: none !important; }
+}
+@supports not (view-transition-name: none) {
+  main { animation: vb-page-in 220ms ease-out both; }
 }
 
 /* Studio Mesh & Subtle Dot Grid */
@@ -169,6 +187,9 @@ html.dark {
   opacity: 0.85;
   transition: filter 0.35s ease, opacity 0.35s ease;
 }
+.map-land { fill: var(--bg-surface-high); stroke: var(--border-strong); stroke-width: .8px; }
+.map-city circle { fill: var(--accent-blue); stroke: var(--bg-surface-lowest); stroke-width: 2px; }
+.map-pin { position: absolute; transform: translate(-50%, -50%); z-index: 10; }
 
 html.dark .world-map-asset {
   mix-blend-mode: screen;

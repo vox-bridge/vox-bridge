@@ -34,6 +34,9 @@
       setSelectMatch("accountTimezone", user.timezone);
       setSelectMatch("accountKnownLang", user.knownLanguage);
       setSelectMatch("accountTargetLang", user.targetLanguage);
+      const level = document.getElementById("accountTargetLevel"); if (level) level.value = user.targetLevel || "B1";
+      const higher = document.getElementById("accountAllowHigher"); if (higher) higher.checked = user.allowHigherLevel === true;
+      const lower = document.getElementById("accountAllowLower"); if (lower) lower.checked = user.allowLowerLevel === true;
 
       const whisperToggle = document.getElementById("prefWhisperEnabled");
       if (whisperToggle) whisperToggle.checked = user.whisperEnabled !== false;
@@ -53,6 +56,9 @@
     const targetLanguage = document.getElementById("accountTargetLang")?.value;
     const whisperEnabled = Boolean(document.getElementById("prefWhisperEnabled")?.checked);
     const autoRecapEnabled = Boolean(document.getElementById("prefAutoRecapEnabled")?.checked);
+    const targetLevel = document.getElementById("accountTargetLevel")?.value || "B1";
+    const allowHigherLevel = Boolean(document.getElementById("accountAllowHigher")?.checked);
+    const allowLowerLevel = Boolean(document.getElementById("accountAllowLower")?.checked);
 
     if (!name) {
       showSaveStatus("Full name cannot be empty.", true);
@@ -74,6 +80,7 @@
           targetLanguage,
           whisperEnabled,
           autoRecapEnabled,
+          targetLevel, allowHigherLevel, allowLowerLevel,
         }),
       });
 
